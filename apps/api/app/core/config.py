@@ -49,9 +49,9 @@ class Settings(BaseSettings):
     LLM_RPM: int = 20
 
     # Security Keys
-    API_KEY_PEPPER: str = "dev-only-pepper-change-in-production"
+    API_KEY_PEPPER: str = ""
     SECRETS_ENCRYPTION_KEY: str = ""
-    CURSOR_SIGNING_KEY: str = "dev-only-cursor-key-change-in-production"
+    CURSOR_SIGNING_KEY: str = ""
     ADMIN_TOKEN: str = ""
 
     # HTTP / CORS

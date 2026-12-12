@@ -1,0 +1,19 @@
+title = "VoRa AI Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow explicit documentation placeholders and unit-test dummy strings only"
+regexTarget = "line"
+regexes = [
+  '''replace_with_[a-z0-9_]+''',
+  '''dev-only-(pepper|cursor-key)-change-in-production''',
+  '''postgresql\+psycopg://postgres:postgres@localhost:5432/vora''',
+  '''rediss://default:…@….upstash\.io:6379''',
+  '''agr_ab12cd34_''',
+  '''whsec_…''',
+  '''vora_test_123456''',
+  '''vora_ab12cd34_secret99999''',
+  '''Bearer supersecret''',
+]
