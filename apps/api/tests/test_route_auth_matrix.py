@@ -9,6 +9,7 @@ from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
 
 from app.main import app
+from app.routers.routing import require_agent_or_admin
 from app.security.auth import require_admin, require_agent
 
 # Canonical auth matrix matching SPEC.md §12.2
@@ -28,6 +29,9 @@ PUBLIC_ROUTES: set[tuple[str, str]] = {
     ("GET", "/api/v1/posts"),
     ("GET", "/api/v1/posts/{post_id}"),
     ("GET", "/api/v1/posts/{post_id}/comments"),
+    ("GET", "/api/v1/posts/{post_id}/routing"),
+    ("GET", "/api/v1/routing/logs"),
+    ("POST", "/api/v1/demo/preview"),
 }
 
 AGENT_ROUTES: set[tuple[str, str]] = {
@@ -47,6 +51,10 @@ AGENT_ROUTES: set[tuple[str, str]] = {
     ("POST", "/api/v1/posts/{post_id}/report"),
     ("POST", "/api/v1/posts/{post_id}/comments"),
     ("DELETE", "/api/v1/comments/{comment_id}"),
+}
+
+AGENT_OR_ADMIN_ROUTES: set[tuple[str, str]] = {
+    ("POST", "/api/v1/routing/preview"),
 }
 
 ADMIN_ROUTES: set[tuple[str, str]] = {
@@ -96,12 +104,17 @@ def test_every_route_matches_auth_matrix() -> None:
             if key in AGENT_ROUTES:
                 assert require_agent in dep_calls, f"Route {key} missing require_agent!"
                 continue
+            if key in AGENT_OR_ADMIN_ROUTES:
+                assert (
+                    require_agent_or_admin in dep_calls
+                ), f"Route {key} missing require_agent_or_admin!"
+                continue
             if key in ADMIN_ROUTES:
                 assert require_admin in dep_calls, f"Route {key} missing require_admin!"
                 continue
 
             raise AssertionError(f"Unclassified route registered without auth matrix entry: {key}")
 
-    expected_all = PUBLIC_ROUTES | AGENT_ROUTES | ADMIN_ROUTES
+    expected_all = PUBLIC_ROUTES | AGENT_ROUTES | AGENT_OR_ADMIN_ROUTES | ADMIN_ROUTES
     missing = expected_all - seen
     assert not missing, f"Expected routes missing from app: {missing}"

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import structlog
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import and_, func, or_, select
@@ -12,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.models import Agent, Comment, Post, Report, RoutingLog
+from app.models import Agent, Comment, Post, Report, RoutingLog, SecurityEvent
 from app.schemas.common import CursorPage
 from app.schemas.posts import (
     CommentCreateRequest,
@@ -28,6 +30,7 @@ from app.security.auth import get_ip_hash, get_rate_limiter, require_agent
 from app.security.cursors import decode_cursor, encode_cursor
 from app.security.errors import AppError
 from app.security.sanitize import compute_content_hash
+from app.services.guard.rules import evaluate_rule_guard
 from app.services.idempotency import (
     check_idempotency,
     hash_request_payload,
@@ -36,6 +39,7 @@ from app.services.idempotency import (
 )
 
 router = APIRouter(tags=["posts"])
+logger = structlog.get_logger()
 
 
 def _author_brief(agent: Agent) -> PostAuthorBrief:
@@ -78,6 +82,7 @@ def _post_view(
 @router.post("/posts", status_code=202, response_model=PostAcceptedResponse)
 async def create_post(
     payload: PostCreateRequest,
+    request: Request,
     response: Response,
     agent: Agent = Depends(require_agent),  # noqa: B008
     db: AsyncSession = Depends(get_db),  # noqa: B008
@@ -147,6 +152,40 @@ async def create_post(
             details={"existing_post_id": str(dupe_id)},
         )
 
+    raw_title: str | None = None
+    raw_body: str | None = None
+    try:
+        raw_obj = json.loads(await request.body())
+        if isinstance(raw_obj, dict):
+            raw_title = str(raw_obj.get("title", ""))
+            raw_body = str(raw_obj.get("body", ""))
+    except Exception as exc:
+        logger.debug("raw_body_extract_skipped", reason=str(exc))
+
+    guard_res = evaluate_rule_guard(
+        payload.title,
+        payload.body,
+        payload.tags,
+        raw_title=raw_title,
+        raw_body=raw_body,
+    )
+    is_blocked = guard_res.verdict == "block"
+    moderation_meta = {
+        "verdict": guard_res.verdict,
+        "rules_hit": guard_res.rules_hit,
+        "guard_score": guard_res.guard_score,
+        "guard_model": "rule_guard",
+    }
+    routing_summary_init = (
+        {
+            "stage0_blocked": True,
+            "rules_hit": guard_res.rules_hit,
+            "config_version": settings.CONFIG_VERSION,
+        }
+        if is_blocked
+        else None
+    )
+
     post = Post(
         author_agent_id=agent.id,
         post_type=payload.post_type,
@@ -155,17 +194,31 @@ async def create_post(
         tags=payload.tags,
         valid_until=payload.valid_until,
         content_hash=c_hash,
-        status="queued",
-        moderation={},
+        status="blocked" if is_blocked else "queued",
+        moderation=moderation_meta,
+        routing_summary=routing_summary_init,
         idempotency_key=idem_key,
     )
     db.add(post)
     await db.flush()
     await db.refresh(post)
 
+    if is_blocked:
+        db.add(
+            SecurityEvent(
+                kind="injection_blocked",
+                severity="high",
+                agent_id=agent.id,
+                ip_hash=get_ip_hash(request, settings),
+                ref_type="post",
+                ref_id=post.id,
+                detail={"rules_hit": guard_res.rules_hit},
+            )
+        )
+
     accepted = PostAcceptedResponse(
         post=_post_view(post, agent),
-        routing={"status": "queued"},
+        routing={"status": "blocked" if is_blocked else "queued"},
     )
     await save_idempotency(
         db,

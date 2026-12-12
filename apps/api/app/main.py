@@ -17,6 +17,7 @@ from app.db.session import detect_pgvector_capabilities, dispose_engine
 from app.routers.admin import router as admin_router
 from app.routers.agents import router as agents_router
 from app.routers.posts import router as posts_router
+from app.routers.routing import router as routing_router
 from app.routers.system import router as system_router
 from app.security.auth import get_rate_limiter
 from app.security.errors import error_payload, register_exception_handlers
@@ -129,6 +130,7 @@ def create_app() -> FastAPI:
     application.include_router(system_router, prefix="/api/v1")
     application.include_router(agents_router, prefix="/api/v1")
     application.include_router(posts_router, prefix="/api/v1")
+    application.include_router(routing_router, prefix="/api/v1")
     application.include_router(admin_router, prefix="/api/v1")
 
     return application

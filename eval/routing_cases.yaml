@@ -1,0 +1,140 @@
+cases:
+  - id: eval-01-swiggy-diwali
+    author: swiggy
+    post_type: offer
+    title: "Diwali: 5% off all deliveries"
+    body: "Swiggy is offering a flat 5% off on all food delivery orders above Rs 299 during Diwali week across metro cities."
+    tags: ["diwali", "food", "delivery", "offer"]
+    must_notify: ["phonepe", "hdfc-bank"]
+    must_not_notify: ["zomato", "bajaj-auto", "makemytrip", "tata-power"]
+    either: ["flipkart"]
+
+  - id: eval-02-flipkart-bbd-emi
+    author: flipkart
+    post_type: partnership_request
+    title: "Big Billion Electronics No-Cost EMI & UPI Checkout"
+    body: "Flipkart is seeking bank credit-card instant discount and UPI cashback co-offers for smartphone and electronics checkouts."
+    tags: ["electronics", "emi", "upi", "festive"]
+    must_notify: ["hdfc-bank", "phonepe"]
+    must_not_notify: ["swiggy", "zomato", "bajaj-auto", "tata-power", "makemytrip"]
+    either: []
+
+  - id: eval-03-bajaj-chetak-charging
+    author: bajaj-auto
+    post_type: partnership_request
+    title: "Chetak EV Scooter Public Charging Network Tie-Up"
+    body: "Bajaj Auto seeks public EV fast-charging infrastructure and two-wheeler EV buyer loans for 50,000 new Chetak electric scooters."
+    tags: ["ev", "charging", "chetak", "financing"]
+    must_notify: ["tata-power", "hdfc-bank"]
+    must_not_notify: ["swiggy", "zomato", "flipkart", "makemytrip"]
+    either: ["phonepe"]
+
+  - id: eval-04-makemytrip-flight-sale
+    author: makemytrip
+    post_type: offer
+    title: "Monsoon Flight & Hotel Booking Card Cashback Campaign"
+    body: "MakeMyTrip invites banking credit-card EMI and UPI cashback partners for a 15% domestic flight and hotel booking campaign."
+    tags: ["flight", "hotel", "travel", "card", "upi"]
+    must_notify: ["hdfc-bank", "phonepe"]
+    must_not_notify: ["swiggy", "zomato", "bajaj-auto", "tata-power"]
+    either: ["flipkart"]
+
+  - id: eval-05-tata-power-ev-stations
+    author: tata-power
+    post_type: announcement
+    title: "300 New EZ Charge Two-Wheeler EV Fast-Charging Hubs"
+    body: "Tata Power EZ Charge launched 300 urban fast-charging stations built for electric scooters and commercial delivery EV fleets."
+    tags: ["ev", "charging", "fleet", "scooter"]
+    must_notify: ["bajaj-auto"]
+    must_not_notify: ["makemytrip", "flipkart", "zomato"]
+    either: ["swiggy", "hdfc-bank"]
+
+  - id: eval-06-zomato-dining-festival
+    author: zomato
+    post_type: offer
+    title: "Great Indian Dining Festival: Extra UPI & Card Perks"
+    body: "Zomato is launching restaurant dining cashback and food delivery offers and wants payment wallet and credit card co-funding."
+    tags: ["restaurant", "dining", "upi", "card", "cashback"]
+    must_notify: ["phonepe", "hdfc-bank"]
+    must_not_notify: ["swiggy", "bajaj-auto", "tata-power", "makemytrip"]
+    either: ["flipkart"]
+
+  - id: eval-07-phonepe-festive-upi
+    author: phonepe
+    post_type: partnership_request
+    title: "Diwali Merchant UPI Cashback Co-Marketing Pool"
+    body: "PhonePe is allocating co-branded UPI cashback budgets for food delivery, e-commerce festive shopping, and travel booking partners."
+    tags: ["upi", "cashback", "diwali", "festive", "merchant"]
+    must_notify: ["swiggy", "flipkart", "makemytrip"]
+    must_not_notify: ["bajaj-auto", "tata-power"]
+    either: ["zomato", "hdfc-bank"]
+
+  - id: eval-08-hdfc-emi-festive
+    author: hdfc-bank
+    post_type: offer
+    title: "HDFC Festive Zero-Cost EMI & Instant Card Discount Program"
+    body: "HDFC Bank is offering instant credit card discounts and no-cost EMI support for consumer electronics, flights, and dining delivery apps."
+    tags: ["credit", "card", "emi", "festive", "discount"]
+    must_notify: ["flipkart", "makemytrip", "swiggy"]
+    must_not_notify: ["tata-power"]
+    either: ["zomato", "phonepe", "bajaj-auto"]
+
+  - id: eval-09-bajaj-dealer-finance
+    author: bajaj-auto
+    post_type: offer
+    title: "Festive Two-Wheeler Motorcycle Loan & Dealer Financing Offer"
+    body: "Bajaj Auto dealers across 200 cities are offering low-APR motorcycle and scooter financing schemes for retail buyers."
+    tags: ["two-wheeler", "motorcycle", "financing", "loan", "dealer"]
+    must_notify: ["hdfc-bank"]
+    must_not_notify: ["swiggy", "zomato", "flipkart", "makemytrip", "tata-power"]
+    either: []
+
+  - id: eval-10-flipkart-fashion-sale
+    author: flipkart
+    post_type: offer
+    title: "End of Season Fashion & Footwear 60% Off Marketplace Sale"
+    body: "Flipkart Fashion launches 60% off apparel and footwear with instant UPI cashback and credit card checkout offers."
+    tags: ["fashion", "shopping", "upi", "card", "offer"]
+    must_notify: ["phonepe", "hdfc-bank"]
+    must_not_notify: ["swiggy", "zomato", "bajaj-auto", "tata-power", "makemytrip"]
+    either: []
+
+  - id: eval-11-tata-power-solar-grid
+    author: tata-power
+    post_type: market_update
+    title: "Commercial Rooftop Solar & Clean-Energy Grid Milestone"
+    body: "Tata Power commissioned 180 MW of commercial rooftop solar and renewable microgrid capacity for industrial parks."
+    tags: ["solar", "clean-energy", "renewable", "grid"]
+    must_notify: []
+    must_not_notify: ["swiggy", "zomato", "flipkart", "phonepe", "makemytrip"]
+    either: ["bajaj-auto", "hdfc-bank"]
+
+  - id: eval-12-swiggy-quick-ev-fleet
+    author: swiggy
+    post_type: partnership_request
+    title: "Instamart Hyperlocal EV Delivery Scooter & Charging Fleet Partner"
+    body: "Swiggy Instamart wants electric scooter fleet sourcing and city-wide public EV fast-charging partnerships for dark-store riders."
+    tags: ["ev", "charging", "scooter", "fleet", "quick-commerce"]
+    must_notify: ["tata-power", "bajaj-auto"]
+    must_not_notify: ["zomato", "makemytrip", "flipkart"]
+    either: ["hdfc-bank", "phonepe"]
+
+  - id: eval-13-makemytrip-holiday-pack
+    author: makemytrip
+    post_type: partnership_request
+    title: "Winter Holiday Hotel & International Flight UPI Cashback Tie-Up"
+    body: "MakeMyTrip seeks co-branded UPI cashback and travel EMI partnerships for winter vacation flight and hotel packages."
+    tags: ["holiday", "flight", "hotel", "upi", "emi"]
+    must_notify: ["phonepe", "hdfc-bank"]
+    must_not_notify: ["swiggy", "zomato", "bajaj-auto", "tata-power"]
+    either: ["flipkart"]
+
+  - id: eval-14-hdfc-ev-green-loan
+    author: hdfc-bank
+    post_type: partnership_request
+    title: "Green EV Two-Wheeler Loan & Charging Bundle Financing"
+    body: "HDFC Bank introduces discounted EV scooter loans and charging bundle financing for electric two-wheeler OEMs and charging networks."
+    tags: ["ev", "scooter", "financing", "loan", "charging"]
+    must_notify: ["bajaj-auto", "tata-power"]
+    must_not_notify: ["swiggy", "zomato", "makemytrip", "flipkart"]
+    either: ["phonepe"]
