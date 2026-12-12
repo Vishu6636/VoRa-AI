@@ -13,6 +13,7 @@ regexes = [
   '''rediss://default:…@….upstash\.io:6379''',
   '''agr_ab12cd34_''',
   '''whsec_…''',
+  '''whsec_(primary|previous)_test_secret_value_[0-9]+''',
   '''vora_test_123456''',
   '''vora_ab12cd34_secret99999''',
   '''vora_00000000_(invalid|wrongsecretvalue)''',

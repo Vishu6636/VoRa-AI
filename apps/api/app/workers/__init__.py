@@ -1,1 +1,1 @@
-"""In-process async queue workers and outbox sweeper."""
+"""Asynchronous job queue, SSE event bus, feedback loop, and outbox sweeper."""

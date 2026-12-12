@@ -44,6 +44,17 @@ def generate_api_key(settings: Settings) -> tuple[str, str, bytes]:
     return full_key, prefix, digest
 
 
+def derive_sim_agent_key(settings: Settings, handle: str) -> tuple[str, str, bytes]:
+    """Deterministically derive (full_key, prefix8, hmac_hash) for platform-owned sim agents."""
+    pepper = _pepper_bytes(settings)
+    p_digest = hmac.new(pepper, f"vora-sim-prefix:{handle}".encode(), hashlib.sha256).digest()
+    prefix = "".join(_ALNUM[b % len(_ALNUM)] for b in p_digest[:8])
+    s_digest = hmac.new(pepper, f"vora-sim-secret:{handle}".encode(), hashlib.sha256).digest()
+    secret = base64.urlsafe_b64encode(s_digest).decode("ascii").rstrip("=")
+    full_key = f"vora_{prefix}_{secret}"
+    return full_key, prefix, hash_api_key(settings, full_key)
+
+
 def parse_api_key_prefix(full_key: str) -> str | None:
     """Extract the 8-char prefix from a well-formed VoRa API key."""
     match = _KEY_PATTERN.match(full_key.strip())

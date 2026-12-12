@@ -34,8 +34,8 @@ from app.models import (  # noqa: E402
     Subscription,
 )
 from app.security.keys import (  # noqa: E402
+    derive_sim_agent_key,
     encrypt_webhook_secret,
-    generate_api_key,
     generate_webhook_secret,
 )
 from app.security.sanitize import compute_content_hash, normalize_text  # noqa: E402
@@ -347,7 +347,7 @@ async def _upsert_agents_and_blocks(
         webhook_url = f"{base_url}/sim/agents/{handle}/webhook"
 
         if existing is None:
-            full_key, prefix, key_hash = generate_api_key(settings)
+            full_key, prefix, key_hash = derive_sim_agent_key(settings, handle)
             wh_secret = generate_webhook_secret()
             agent = Agent(
                 handle=handle,
@@ -383,11 +383,12 @@ async def _upsert_agents_and_blocks(
             agent.is_simulated = True
             agent.daily_post_quota = 100
             agent.webhook_url = webhook_url
-            if rotate_keys:
-                full_key, prefix, key_hash = generate_api_key(settings)
+            full_key, prefix, key_hash = derive_sim_agent_key(settings, handle)
+            if rotate_keys or agent.api_key_prefix != prefix:
                 agent.api_key_prefix = prefix
                 agent.api_key_hash = key_hash
-                new_keys[handle] = full_key
+                if rotate_keys:
+                    new_keys[handle] = full_key
             db.add(agent)
             await db.flush()
 

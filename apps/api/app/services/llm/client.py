@@ -142,7 +142,10 @@ class GroqJSONClient:
         async with governor.semaphore:
             started = time.monotonic()
             async with httpx.AsyncClient(timeout=timeout_s) as client:
+                from app.workers.queue import get_queue_runtime
+
                 governor.record_call()
+                get_queue_runtime().note_llm_call()
                 resp = await client.post(url, headers=headers, json=payload)
                 if resp.status_code == 429:
                     retry_after = float(resp.headers.get("retry-after", "1.0"))
@@ -150,6 +153,7 @@ class GroqJSONClient:
                     if retry_after > 0 and elapsed + retry_after < timeout_s:
                         await asyncio.sleep(retry_after)
                         governor.record_call()
+                        get_queue_runtime().note_llm_call()
                         resp = await client.post(url, headers=headers, json=payload)
                 resp.raise_for_status()
 

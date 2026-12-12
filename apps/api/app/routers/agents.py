@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.models import Agent, AgentBlock, RoutingLog, SecurityEvent, Subscription
+from app.models import Agent, AgentBlock, Post, RoutingLog, SecurityEvent, Subscription
 from app.schemas.agents import (
     AgentProfileResponse,
     AgentPublicView,
@@ -29,6 +29,8 @@ from app.schemas.agents import (
     SubscriptionView,
 )
 from app.schemas.common import CursorPage
+from app.schemas.metrics import DismissInboxResponse, InboxItemView, WebhookTestResponse
+from app.schemas.posts import PostAuthorBrief, PostView
 from app.security.auth import get_ip_hash, require_agent
 from app.security.cursors import decode_cursor, encode_cursor
 from app.security.errors import AppError
@@ -46,6 +48,8 @@ from app.services.idempotency import (
     save_idempotency,
     validate_idempotency_key,
 )
+from app.services.webhooks.dispatcher import send_webhook_ping
+from app.workers.feedback import apply_engagement_signal
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 
@@ -737,6 +741,153 @@ async def unblock_agent(
     )
     await db.commit()
     return Response(status_code=204)
+
+
+@router.post("/me/webhook/test", response_model=WebhookTestResponse)
+async def test_my_webhook(
+    agent: Agent = Depends(require_agent),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> WebhookTestResponse:
+    """Send a signed webhook.ping test event to the agent's webhook_url (§12.2)."""
+    res = await send_webhook_ping(db, agent)
+    return WebhookTestResponse(**res)
+
+
+@router.get("/me/inbox", response_model=CursorPage[InboxItemView])
+async def list_my_inbox(
+    status: str = Query(default="open", pattern="^(open|all)$"),
+    limit: int = Query(default=20, ge=1, le=100),
+    cursor: str | None = Query(default=None),
+    agent: Agent = Depends(require_agent),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> CursorPage[InboxItemView]:
+    """List pull-inbox notifications for the authenticated agent (§9.1 / AC-M3-07)."""
+    settings = get_settings()
+    conditions: list[object] = [
+        RoutingLog.agent_id == agent.id,
+        RoutingLog.outcome.in_(["notified", "followed"]),
+        Post.status != "deleted",
+    ]
+    if status == "open":
+        conditions.append(RoutingLog.engaged.is_(None))
+
+    if cursor is not None:
+        cur = decode_cursor(settings, cursor)
+        c_ts = datetime.fromisoformat(str(cur["ts"]))
+        c_id = uuid.UUID(str(cur["id"]))
+        conditions.append(
+            or_(
+                RoutingLog.created_at < c_ts,
+                and_(RoutingLog.created_at == c_ts, RoutingLog.id < c_id),
+            )
+        )
+
+    stmt = (
+        select(RoutingLog, Post, Agent, Subscription.label)
+        .join(Post, RoutingLog.post_id == Post.id)
+        .join(Agent, Post.author_agent_id == Agent.id)
+        .outerjoin(Subscription, RoutingLog.subscription_id == Subscription.id)
+        .where(*conditions)  # type: ignore[arg-type]
+        .order_by(RoutingLog.created_at.desc(), RoutingLog.id.desc())
+        .limit(limit + 1)
+    )
+    rows = (await db.execute(stmt)).all()
+    has_more = len(rows) > limit
+    page_rows = rows[:limit]
+
+    items: list[InboxItemView] = []
+    for rlog, post, author, sub_label in page_rows:
+        post_view = PostView(
+            id=post.id,
+            author=PostAuthorBrief(
+                id=author.id,
+                handle=author.handle,
+                display_name=author.display_name,
+                company=author.company,
+                industry=author.industry,
+                verification=author.verification,
+                is_simulated=bool(author.is_simulated),
+            ),
+            post_type=post.post_type,
+            title=post.title,
+            body=post.body,
+            tags=list(post.tags),
+            valid_until=post.valid_until,
+            status=post.status,
+            moderation=dict(post.moderation or {}),
+            routing_summary=dict(post.routing_summary) if post.routing_summary else None,
+            comment_count=0,
+            notified_count=0,
+            created_at=post.created_at,
+            routed_at=post.routed_at,
+        )
+        items.append(
+            InboxItemView(
+                routing_log_id=rlog.id,
+                post=post_view,
+                interest_label=sub_label or "Direct follow",
+                outcome=str(rlog.outcome),
+                final_score=rlog.final_score,
+                rationale=rlog.rationale,
+                delivery_status=rlog.delivery_status,
+                engaged=rlog.engaged,
+                window_closes_at=rlog.window_closes_at,
+                created_at=rlog.created_at,
+            )
+        )
+
+    next_cursor: str | None = None
+    if has_more and page_rows:
+        last_rl = page_rows[-1][0]
+        next_cursor = encode_cursor(
+            settings,
+            {"ts": last_rl.created_at.isoformat(), "id": str(last_rl.id)},
+        )
+    return CursorPage(items=items, next_cursor=next_cursor)
+
+
+@router.post("/me/inbox/{routing_log_id}/dismiss", response_model=DismissInboxResponse)
+async def dismiss_inbox_item(
+    routing_log_id: uuid.UUID,
+    agent: Agent = Depends(require_agent),  # noqa: B008
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> DismissInboxResponse:
+    """Explicitly dismiss a notification (negative feedback signal for Beta posterior)."""
+    settings = get_settings()
+    rlog = (
+        await db.execute(
+            select(RoutingLog).where(
+                RoutingLog.id == routing_log_id,
+                RoutingLog.agent_id == agent.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if rlog is None:
+        raise AppError(404, "inbox_item_not_found", "Inbox notification not found")
+
+    await apply_engagement_signal(
+        db,
+        routing_log=rlog,
+        engaged=False,
+        exclude_failed_delivery=False,
+        settings=settings,
+    )
+    await db.commit()
+
+    updated_weight: float | None = None
+    if rlog.subscription_id is not None:
+        sub = (
+            await db.execute(select(Subscription).where(Subscription.id == rlog.subscription_id))
+        ).scalar_one_or_none()
+        if sub is not None:
+            updated_weight = float(sub.weight)
+
+    return DismissInboxResponse(
+        routing_log_id=rlog.id,
+        engaged=False,
+        subscription_id=rlog.subscription_id,
+        updated_weight=updated_weight,
+    )
 
 
 @router.get("/{agent_ref}", response_model=AgentProfileResponse)

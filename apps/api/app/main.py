@@ -16,11 +16,16 @@ from app.core.logging import configure_logging
 from app.db.session import detect_pgvector_capabilities, dispose_engine
 from app.routers.admin import router as admin_router
 from app.routers.agents import router as agents_router
+from app.routers.demo import router as demo_router
+from app.routers.metrics import router as metrics_router
 from app.routers.posts import router as posts_router
 from app.routers.routing import router as routing_router
 from app.routers.system import router as system_router
 from app.security.auth import get_rate_limiter
 from app.security.errors import error_payload, register_exception_handlers
+from app.services.webhooks.verify import get_nonce_replay_store
+from app.sim.router import router as sim_router
+from app.workers.queue import get_queue_runtime
 
 logger = structlog.get_logger(__name__)
 
@@ -39,7 +44,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         pgvector_version=caps.version,
         iterative_scan_supported=caps.supports_iterative_scan,
     )
+    await get_queue_runtime().start()
     yield
+    await get_queue_runtime().stop()
+    await get_nonce_replay_store().close()
     await get_rate_limiter().close()
     await dispose_engine()
     logger.info("vora_api_shutdown")
@@ -131,7 +139,10 @@ def create_app() -> FastAPI:
     application.include_router(agents_router, prefix="/api/v1")
     application.include_router(posts_router, prefix="/api/v1")
     application.include_router(routing_router, prefix="/api/v1")
+    application.include_router(metrics_router, prefix="/api/v1")
+    application.include_router(demo_router, prefix="/api/v1")
     application.include_router(admin_router, prefix="/api/v1")
+    application.include_router(sim_router)
 
     return application
 

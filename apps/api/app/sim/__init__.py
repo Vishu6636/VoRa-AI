@@ -1,1 +1,1 @@
-"""Simulated company agents."""
+"""Simulated company agent receivers and autonomous Groq decision workers."""

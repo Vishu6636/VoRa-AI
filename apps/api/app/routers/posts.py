@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import structlog
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,6 +40,9 @@ from app.services.idempotency import (
     save_idempotency,
     validate_idempotency_key,
 )
+from app.workers.events import format_sse_frame, get_post_event_bus
+from app.workers.feedback import apply_engagement_signal
+from app.workers.queue import get_queue_runtime, serialize_comment_event
 
 router = APIRouter(tags=["posts"])
 logger = structlog.get_logger()
@@ -230,6 +236,8 @@ async def create_post(
         body=accepted.model_dump(mode="json"),
     )
     await db.commit()
+    if not is_blocked:
+        await get_queue_runtime().enqueue_route_post(post.id)
     return accepted
 
 
@@ -627,10 +635,14 @@ async def create_comment(
     await db.refresh(comment)
 
     if routing_log is not None and is_notified_recipient:
-        routing_log.engaged = True
-        routing_log.engaged_at = datetime.now(UTC)
-        routing_log.comment_id = comment.id
-        db.add(routing_log)
+        await apply_engagement_signal(
+            db,
+            routing_log=routing_log,
+            engaged=True,
+            comment_id=comment.id,
+            exclude_failed_delivery=False,
+            settings=settings,
+        )
 
     view = CommentView(
         id=comment.id,
@@ -652,7 +664,160 @@ async def create_comment(
         body=view.model_dump(mode="json"),
     )
     await db.commit()
+    await get_post_event_bus().publish(
+        post_id,
+        event="comment",
+        data=serialize_comment_event(
+            comment_id=comment.id,
+            post_id=comment.post_id,
+            author_handle=agent.handle,
+            author_display_name=agent.display_name,
+            author_company=agent.company,
+            body=comment.body,
+            origin=comment.origin,
+            created_at=comment.created_at,
+            is_simulated=bool(agent.is_simulated),
+        ),
+    )
     return view
+
+
+@router.get("/posts/{post_id}/events")
+async def stream_post_events(
+    post_id: uuid.UUID,
+    request: Request,
+    once: bool = Query(default=False),
+    db: AsyncSession = Depends(get_db),  # noqa: B008
+) -> StreamingResponse:
+    """Stream live routing stage, notified, delivery, and comment SSE frames (AC-M3-09)."""
+    post = (await db.execute(select(Post).where(Post.id == post_id))).scalar_one_or_none()
+    if post is None or post.status == "deleted":
+        raise AppError(404, "post_not_found", "Post not found")
+
+    bus = get_post_event_bus()
+    initial_frames: list[dict[str, Any]] = list(bus.get_history(post_id))
+    if not initial_frames and post.status in ("routed", "blocked"):
+        # Synthesize replay snapshot from persisted DB state for previously routed posts
+        if post.status == "blocked":
+            initial_frames.append(
+                {
+                    "id": "snap-0",
+                    "event": "stage",
+                    "data": {"stage": "stage0", "status": "blocked", "moderation": post.moderation},
+                }
+            )
+        else:
+            summary = dict(post.routing_summary or {})
+            initial_frames.append(
+                {
+                    "id": "snap-1",
+                    "event": "stage",
+                    "data": {
+                        "stage": "stage3",
+                        "status": "routed",
+                        "mode": summary.get("mode", "llm_judge"),
+                        "summary": summary,
+                    },
+                }
+            )
+            rlog_rows = (
+                await db.execute(
+                    select(RoutingLog, Agent)
+                    .join(Agent, RoutingLog.agent_id == Agent.id)
+                    .where(RoutingLog.post_id == post_id)
+                )
+            ).all()
+            if rlog_rows:
+                initial_frames.append(
+                    {
+                        "id": "snap-2",
+                        "event": "notified",
+                        "data": {
+                            "post_id": str(post_id),
+                            "candidates": [
+                                {
+                                    "agent": {"id": str(ag.id), "handle": ag.handle},
+                                    "outcome": str(rl.outcome),
+                                    "final_score": rl.final_score,
+                                    "reason_code": rl.reason_code,
+                                }
+                                for rl, ag in rlog_rows
+                            ],
+                        },
+                    }
+                )
+                for idx, (rl, ag) in enumerate(rlog_rows):
+                    if rl.outcome in ("notified", "followed"):
+                        initial_frames.append(
+                            {
+                                "id": f"snap-d-{idx}",
+                                "event": "delivery",
+                                "data": {
+                                    "agent_id": str(ag.id),
+                                    "handle": ag.handle,
+                                    "status": rl.delivery_status,
+                                },
+                            }
+                        )
+            cm_rows = (
+                await db.execute(
+                    select(Comment, Agent)
+                    .join(Agent, Comment.author_agent_id == Agent.id)
+                    .where(Comment.post_id == post_id, Comment.status == "visible")
+                    .order_by(Comment.created_at.asc())
+                )
+            ).all()
+            for idx, (cm, ag) in enumerate(cm_rows):
+                initial_frames.append(
+                    {
+                        "id": f"snap-c-{idx}",
+                        "event": "comment",
+                        "data": serialize_comment_event(
+                            comment_id=cm.id,
+                            post_id=cm.post_id,
+                            author_handle=ag.handle,
+                            author_display_name=ag.display_name,
+                            author_company=ag.company,
+                            body=cm.body,
+                            origin=cm.origin,
+                            created_at=cm.created_at,
+                            is_simulated=bool(ag.is_simulated),
+                        ),
+                    }
+                )
+
+    async def _event_stream() -> AsyncIterator[str]:
+        async with bus.subscribe(post_id) as queue:
+            yield ": connected\n\n"
+            for frame in initial_frames:
+                yield format_sse_frame(
+                    event=str(frame["event"]),
+                    data=dict(frame["data"]),
+                    event_id=str(frame.get("id")) if frame.get("id") is not None else None,
+                )
+            if once:
+                return
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    item = await asyncio.wait_for(queue.get(), timeout=15.0)
+                    yield format_sse_frame(
+                        event=str(item["event"]),
+                        data=dict(item["data"]),
+                        event_id=str(item.get("id")) if item.get("id") is not None else None,
+                    )
+                except TimeoutError:
+                    yield ": keepalive\n\n"
+
+    return StreamingResponse(
+        _event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.delete("/comments/{comment_id}", status_code=204)

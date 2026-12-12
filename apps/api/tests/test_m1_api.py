@@ -109,6 +109,9 @@ async def pg_session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]
     try:
         yield factory
     finally:
+        from app.workers.queue import get_queue_runtime
+
+        await get_queue_runtime().stop()
         app.dependency_overrides.pop(get_db, None)
         await test_engine.dispose()
         if use_temp_schema:
@@ -487,6 +490,10 @@ async def test_posts_idempotency_dedupe_comments_d8_and_pagination(
     assert tampered.status_code == 400
     assert tampered.json()["error"]["code"] == "invalid_cursor"
 
+    from app.workers.queue import get_queue_runtime
+
+    await get_queue_runtime().drain_tasks(timeout_s=5.0)
+
 
 @pytest.mark.asyncio
 async def test_seed_script_is_idempotent(
@@ -507,10 +514,20 @@ async def test_seed_script_is_idempotent(
         ).scalar_one()
         block_cnt = (await db.execute(text("SELECT count(*) FROM agent_blocks"))).scalar_one()
         routed_cnt = (
-            await db.execute(text("SELECT count(*) FROM posts WHERE status = 'routed'"))
+            await db.execute(
+                text(
+                    "SELECT count(*) FROM posts "
+                    "WHERE status = 'routed' AND idempotency_key LIKE 'seed:post:%'"
+                )
+            )
         ).scalar_one()
         blocked_cnt = (
-            await db.execute(text("SELECT count(*) FROM posts WHERE status = 'blocked'"))
+            await db.execute(
+                text(
+                    "SELECT count(*) FROM posts "
+                    "WHERE status = 'blocked' AND idempotency_key LIKE 'seed:post:%'"
+                )
+            )
         ).scalar_one()
         assert agent_cnt == 8
         assert block_cnt >= 1

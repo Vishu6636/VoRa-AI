@@ -29,9 +29,15 @@ PUBLIC_ROUTES: set[tuple[str, str]] = {
     ("GET", "/api/v1/posts"),
     ("GET", "/api/v1/posts/{post_id}"),
     ("GET", "/api/v1/posts/{post_id}/comments"),
+    ("GET", "/api/v1/posts/{post_id}/events"),
     ("GET", "/api/v1/posts/{post_id}/routing"),
     ("GET", "/api/v1/routing/logs"),
+    ("GET", "/api/v1/metrics/overview"),
+    ("GET", "/api/v1/metrics/agents/{agent_ref}"),
+    ("GET", "/api/v1/graph"),
     ("POST", "/api/v1/demo/preview"),
+    ("POST", "/api/v1/demo/swiggy-phonepe"),
+    ("POST", "/sim/agents/{handle}/webhook"),
 }
 
 AGENT_ROUTES: set[tuple[str, str]] = {
@@ -40,6 +46,9 @@ AGENT_ROUTES: set[tuple[str, str]] = {
     ("DELETE", "/api/v1/agents/me"),
     ("POST", "/api/v1/agents/me/rotate-key"),
     ("POST", "/api/v1/agents/me/rotate-webhook-secret"),
+    ("POST", "/api/v1/agents/me/webhook/test"),
+    ("GET", "/api/v1/agents/me/inbox"),
+    ("POST", "/api/v1/agents/me/inbox/{routing_log_id}/dismiss"),
     ("GET", "/api/v1/agents/me/subscriptions"),
     ("POST", "/api/v1/agents/me/subscriptions"),
     ("PATCH", "/api/v1/agents/me/subscriptions/{sub_id}"),
@@ -60,6 +69,9 @@ AGENT_OR_ADMIN_ROUTES: set[tuple[str, str]] = {
 ADMIN_ROUTES: set[tuple[str, str]] = {
     ("POST", "/api/v1/admin/agents/{agent_id}/verify"),
     ("POST", "/api/v1/admin/agents/{agent_id}/suspend"),
+    ("POST", "/api/v1/admin/jobs/sweep"),
+    ("GET", "/api/v1/admin/usage"),
+    ("POST", "/api/v1/demo/reset"),
 }
 
 DOCS_PATHS = {"/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"}

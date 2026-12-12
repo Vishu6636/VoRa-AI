@@ -27,6 +27,7 @@ from app.services.guard.rules import evaluate_rule_guard
 from app.services.routing.judge import JudgeEvaluation, run_stage3_judge
 from app.services.routing.stage1 import run_stage1_guardrails
 from app.services.routing.stage2 import Stage2Candidate, run_stage2_shortlist
+from app.workers.events import get_post_event_bus
 
 
 class _RerankedEntry(TypedDict):
@@ -147,6 +148,7 @@ async def _execute_pipeline(
     dry_run: bool,
     raw_title: str | None = None,
     raw_body: str | None = None,
+    window_minutes_override: int | None = None,
 ) -> dict[str, Any]:
     """Run Stage 0 -> 1 -> 2 -> 3; persist logs/deliveries unless dry_run=True."""
     cfg_version = compute_config_version(settings)
@@ -219,6 +221,11 @@ async def _execute_pipeline(
                 )
             )
             await db.commit()
+            await get_post_event_bus().publish(
+                post.id,
+                event="stage",
+                data={"stage": "stage0", "status": "blocked", "moderation": moderation},
+            )
         return {
             "post_id": str(post.id),
             "status": "blocked",
@@ -246,6 +253,20 @@ async def _execute_pipeline(
     )
     t1_ms = int((time.perf_counter() - t1) * 1000)
 
+    if not dry_run:
+        await get_post_event_bus().publish(
+            post.id,
+            event="stage",
+            data={
+                "stage": "stage1",
+                "registered": s1.registered,
+                "eligible": len(s1.eligible_ids),
+                "drops": s1.drops,
+                "expired": s1.expired,
+                "timings_ms": t1_ms,
+            },
+        )
+
     if s1.expired:
         summary = {
             "stage1": {"registered": s1.registered, "eligible": 0, "drops": s1.drops},
@@ -262,6 +283,11 @@ async def _execute_pipeline(
             post.routed_at = now
             db.add(post)
             await db.commit()
+            await get_post_event_bus().publish(
+                post.id,
+                event="stage",
+                data={"stage": "stage0", "status": "blocked", "moderation": moderation},
+            )
         return {
             "post_id": str(post.id),
             "status": "expired",
@@ -306,6 +332,18 @@ async def _execute_pipeline(
         agents_by_id=s1.agents_by_id,
     )
     t2_ms = int((time.perf_counter() - t2) * 1000)
+    if not dry_run:
+        await get_post_event_bus().publish(
+            post.id,
+            event="stage",
+            data={
+                "stage": "stage2",
+                "shortlisted": len(s2.shortlisted) + len(s1.follower_subs),
+                "dropped_ann": len(s2.dropped_ann),
+                "mode": s2.mode,
+                "timings_ms": t2_ms,
+            },
+        )
 
     # --- Stage 3: Batched LLM-as-judge rerank ---
     t3 = time.perf_counter()
@@ -519,7 +557,11 @@ async def _execute_pipeline(
         "config_version": cfg_version,
     }
 
-    window_closes = now + timedelta(hours=settings.ENGAGEMENT_WINDOW_HOURS)
+    window_closes = now + (
+        timedelta(minutes=window_minutes_override)
+        if window_minutes_override is not None
+        else timedelta(hours=settings.ENGAGEMENT_WINDOW_HOURS)
+    )
 
     if not dry_run:
         for item in final_rows:
@@ -598,7 +640,7 @@ async def _execute_pipeline(
         for item in final_rows
     ]
 
-    return {
+    payload_out = {
         "post_id": str(post.id),
         "status": "routed" if not dry_run else "preview",
         "config_version": cfg_version,
@@ -614,6 +656,29 @@ async def _execute_pipeline(
         "timings_ms": summary["timings_ms"],
         "candidates": candidates_out,
     }
+    if not dry_run:
+        bus = get_post_event_bus()
+        await bus.publish(
+            post.id,
+            event="stage",
+            data={
+                "stage": "stage3",
+                "status": "routed",
+                "mode": effective_mode,
+                "funnel": payload_out["funnel"],
+                "timings_ms": payload_out["timings_ms"],
+            },
+        )
+        await bus.publish(
+            post.id,
+            event="notified",
+            data={
+                "post_id": str(post.id),
+                "candidates": candidates_out,
+            },
+        )
+
+    return payload_out
 
 
 async def route_post(
@@ -621,6 +686,7 @@ async def route_post(
     post_id: uuid.UUID,
     *,
     settings: Settings | None = None,
+    window_minutes_override: int | None = None,
 ) -> dict[str, Any]:
     """Atomically claim and route a queued post, returning its §8.4 explainability payload."""
     cfg = settings or get_settings()
@@ -648,7 +714,14 @@ async def route_post(
         await db.execute(select(Agent).where(Agent.id == post.author_agent_id))
     ).scalar_one()
 
-    return await _execute_pipeline(db, post=post, author=author, settings=cfg, dry_run=False)
+    return await _execute_pipeline(
+        db,
+        post=post,
+        author=author,
+        settings=cfg,
+        dry_run=False,
+        window_minutes_override=window_minutes_override,
+    )
 
 
 async def preview_draft_post(
