@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: vora-ai-api
+    runtime: python
+    plan: free
+    rootDir: apps/api
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: QUEUE_BACKEND
+        value: redis
+      - key: HW_MODE
+        value: fixture
+      - key: HW_FIXTURE_PROFILE_DEFAULT
+        value: thinkpad-nvme
+      - key: HW_LLM_PROVIDER
+        value: groq
+      - key: PUBLIC_ROUTING_AUDIT
+        value: "true"

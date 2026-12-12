@@ -1,0 +1,17 @@
+name: Judging Window Keep-Warm
+
+on:
+  workflow_dispatch:
+  # Enable schedule only during the judging window (Dec 14) to keep Render + Supabase warm:
+  # schedule:
+  #   - cron: "*/12 * * * *"
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: vars.API_BASE_URL != ''
+    steps:
+      - name: Wake Render API and ping Supabase via /readyz
+        run: |
+          curl -fsS --max-time 65 "${{ vars.API_BASE_URL }}/healthz"
+          curl -fsS --max-time 30 "${{ vars.API_BASE_URL }}/api/v1/readyz"
