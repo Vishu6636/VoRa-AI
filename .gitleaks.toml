@@ -15,5 +15,8 @@ regexes = [
   '''whsec_…''',
   '''vora_test_123456''',
   '''vora_ab12cd34_secret99999''',
+  '''vora_00000000_(invalid|wrongsecretvalue)''',
+  '''test-(admin-token-vora|pepper-0123456789abcdef0123456789abcdef|cursor-key-0123456789abcdef)''',
+  '''unit-test-(pepper-0123456789abcdef|cursor-key-0123456789|admin)''',
   '''Bearer supersecret''',
 ]

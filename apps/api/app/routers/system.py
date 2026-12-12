@@ -14,6 +14,18 @@ from app.db.session import check_db_health
 router = APIRouter(tags=["system"])
 
 
+@router.get("/")
+async def root() -> dict[str, str]:
+    """Friendly root metadata endpoint."""
+    settings = get_settings()
+    return {
+        "service": settings.APP_NAME,
+        "status": "ok",
+        "docs": "/docs",
+        "health": "/healthz",
+    }
+
+
 async def _check_redis() -> dict[str, Any]:
     """Check Upstash/Redis connectivity when REDIS_URL is configured."""
     settings = get_settings()

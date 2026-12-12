@@ -14,7 +14,12 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import detect_pgvector_capabilities, dispose_engine
+from app.routers.admin import router as admin_router
+from app.routers.agents import router as agents_router
+from app.routers.posts import router as posts_router
 from app.routers.system import router as system_router
+from app.security.auth import get_rate_limiter
+from app.security.errors import error_payload, register_exception_handlers
 
 logger = structlog.get_logger(__name__)
 
@@ -34,6 +39,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         iterative_scan_supported=caps.supports_iterative_scan,
     )
     yield
+    await get_rate_limiter().close()
     await dispose_engine()
     logger.info("vora_api_shutdown")
 
@@ -47,6 +53,8 @@ def create_app() -> FastAPI:
         description="B2B AI Agent Network with multi-stage semantic routing & Hardware Desk",
         lifespan=lifespan,
     )
+
+    register_exception_handlers(application)
 
     cors_kwargs: dict[str, object] = {
         "allow_origins": settings.cors_origin_list,
@@ -65,6 +73,7 @@ def create_app() -> FastAPI:
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        request.state.request_id = request_id
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(
             request_id=request_id,
@@ -78,26 +87,35 @@ def create_app() -> FastAPI:
                 if int(content_length) > settings.MAX_BODY_BYTES:
                     return JSONResponse(
                         status_code=413,
-                        content={
-                            "error": {
-                                "code": "payload_too_large",
-                                "message": f"Request body exceeds {settings.MAX_BODY_BYTES} bytes",
-                                "details": {"max_bytes": settings.MAX_BODY_BYTES},
-                                "request_id": request_id,
-                            }
-                        },
+                        content=error_payload(
+                            code="payload_too_large",
+                            message=f"Request body exceeds {settings.MAX_BODY_BYTES} bytes",
+                            details={"max_bytes": settings.MAX_BODY_BYTES},
+                            request_id=request_id,
+                        ),
                     )
             except ValueError:
                 return JSONResponse(
                     status_code=400,
-                    content={
-                        "error": {
-                            "code": "invalid_content_length",
-                            "message": "Invalid Content-Length header",
-                            "details": {},
-                            "request_id": request_id,
-                        }
-                    },
+                    content=error_payload(
+                        code="invalid_content_length",
+                        message="Invalid Content-Length header",
+                        details={},
+                        request_id=request_id,
+                    ),
+                )
+
+        if request.method in ("POST", "PUT", "PATCH"):
+            body_bytes = await request.body()
+            if len(body_bytes) > settings.MAX_BODY_BYTES:
+                return JSONResponse(
+                    status_code=413,
+                    content=error_payload(
+                        code="payload_too_large",
+                        message=f"Request body exceeds {settings.MAX_BODY_BYTES} bytes",
+                        details={"max_bytes": settings.MAX_BODY_BYTES},
+                        request_id=request_id,
+                    ),
                 )
 
         response = await call_next(request)
@@ -107,9 +125,11 @@ def create_app() -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    # Mount system routes at both root (/healthz for Render) and /api/v1 (/api/v1/healthz)
     application.include_router(system_router)
     application.include_router(system_router, prefix="/api/v1")
+    application.include_router(agents_router, prefix="/api/v1")
+    application.include_router(posts_router, prefix="/api/v1")
+    application.include_router(admin_router, prefix="/api/v1")
 
     return application
 

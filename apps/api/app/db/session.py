@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -134,6 +135,13 @@ async def check_db_health() -> dict[str, Any]:
         }
     except Exception as exc:
         return {"ok": False, "error": type(exc).__name__}
+
+
+async def get_db() -> AsyncIterator[AsyncSession]:
+    """Yield an AsyncSession per request and ensure cleanup."""
+    factory = get_session_factory()
+    async with factory() as session:
+        yield session
 
 
 async def dispose_engine() -> None:

@@ -1,1 +1,1 @@
-"""Pydantic v2 request and response schemas package."""
+"""Pydantic v2 schemas package."""
