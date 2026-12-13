@@ -117,8 +117,9 @@ export default function MetricsPage() {
                 <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0c111c",
-                    borderColor: "rgba(148,163,184,0.25)",
+                    backgroundColor: "var(--surface)",
+                    borderColor: "var(--border)",
+                    color: "var(--text)",
                     borderRadius: "10px",
                     fontSize: "12px",
                   }}
@@ -160,7 +161,11 @@ export default function MetricsPage() {
       <ValmoraPanel className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-text">Per-Agent Beta Posterior Weights</h2>
+          <label htmlFor="metrics-agent-select" className="sr-only">
+            Select agent for Beta feedback stats
+          </label>
           <select
+            id="metrics-agent-select"
             value={selectedAgent}
             onChange={(e) => setSelectedAgent(e.target.value)}
             className="rounded-xl border border-border bg-bg px-3 py-1.5 font-mono text-xs text-text"

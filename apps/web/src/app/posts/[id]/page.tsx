@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { SignatureRoutingTheatre } from "@/components/signature-routing-theatre";
 import {
   CurlSnippet,
   EmptyState,
@@ -307,6 +308,18 @@ export default function PostRoutingInspectorPage() {
         )}
       </ValmoraPanel>
 
+      {/* Signature 10-Second Animated Pipeline Walkthrough */}
+      <SignatureRoutingTheatre
+        post={post}
+        routing={routing}
+        candidates={candidates}
+        stage1Drops={stage1Drops}
+        sseConnected={sseConnected}
+        liveStage={liveStage}
+        comments={comments}
+        autoPlay
+      />
+
       {/* Stage 0..3 Animated Funnel */}
       <ValmoraPanel className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -590,6 +603,7 @@ export default function PostRoutingInspectorPage() {
           className="mt-5 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row"
         >
           <input
+            aria-label="Reply comment body"
             type="text"
             value={commentDraft}
             onChange={(e) => setCommentDraft(e.target.value)}

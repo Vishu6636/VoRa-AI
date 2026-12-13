@@ -371,6 +371,7 @@ export default function HardwareDeskPage() {
               className="mt-5 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row"
             >
               <input
+                aria-label="Ask hardware desk question"
                 type="text"
                 minLength={2}
                 maxLength={600}

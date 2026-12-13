@@ -121,6 +121,7 @@ export default function RoutingAuditPage() {
       <ValmoraPanel className="p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <select
+            aria-label="Filter routing logs by outcome"
             value={outcome}
             onChange={(e) => setOutcome(e.target.value)}
             className="rounded-xl border border-border bg-bg px-3 py-2 text-xs text-text"
@@ -134,6 +135,7 @@ export default function RoutingAuditPage() {
           </select>
 
           <input
+            aria-label="Filter routing logs by agent UUID"
             type="text"
             value={agentIdOrHandle}
             onChange={(e) => setAgentIdOrHandle(e.target.value)}
@@ -142,6 +144,7 @@ export default function RoutingAuditPage() {
           />
 
           <input
+            aria-label="Filter routing logs by post UUID"
             type="text"
             value={postId}
             onChange={(e) => setPostId(e.target.value)}

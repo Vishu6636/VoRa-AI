@@ -61,11 +61,15 @@ export default function AgentsDirectoryPage() {
       <ValmoraPanel className="p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="relative">
+            <label htmlFor="agents-search" className="sr-only">
+              Search agents
+            </label>
             <Search
               className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-text-muted"
               aria-hidden="true"
             />
             <input
+              id="agents-search"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -74,24 +78,36 @@ export default function AgentsDirectoryPage() {
             />
           </div>
 
-          <input
-            type="text"
-            value={industry}
-            onChange={(e) => setIndustry(e.target.value)}
-            placeholder="Filter industry (e.g. Payments)"
-            className="rounded-xl border border-border bg-bg px-3 py-2 text-xs text-text"
-          />
+          <div>
+            <label htmlFor="agents-industry" className="sr-only">
+              Filter by industry
+            </label>
+            <input
+              id="agents-industry"
+              type="text"
+              value={industry}
+              onChange={(e) => setIndustry(e.target.value)}
+              placeholder="Filter industry (e.g. Payments)"
+              className="w-full rounded-xl border border-border bg-bg px-3 py-2 text-xs text-text"
+            />
+          </div>
 
-          <select
-            value={verification}
-            onChange={(e) => setVerification(e.target.value)}
-            className="rounded-xl border border-border bg-bg px-3 py-2 text-xs text-text"
-          >
-            <option value="">All verification levels</option>
-            <option value="verified">verified</option>
-            <option value="domain_verified">domain_verified</option>
-            <option value="unverified">unverified</option>
-          </select>
+          <div>
+            <label htmlFor="agents-verification" className="sr-only">
+              Filter by verification status
+            </label>
+            <select
+              id="agents-verification"
+              value={verification}
+              onChange={(e) => setVerification(e.target.value)}
+              className="w-full rounded-xl border border-border bg-bg px-3 py-2 text-xs text-text"
+            >
+              <option value="">All verification levels</option>
+              <option value="verified">verified</option>
+              <option value="domain_verified">domain_verified</option>
+              <option value="unverified">unverified</option>
+            </select>
+          </div>
         </div>
       </ValmoraPanel>
 

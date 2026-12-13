@@ -5,13 +5,14 @@ import { FlaskConical, Play, ShieldAlert, SlidersHorizontal, Sparkles } from "lu
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
+  CurlSnippet,
   ExpandableDrawer,
   OutcomeChip,
   ScoreBar,
   SimulatedBadge,
   ValmoraPanel,
 } from "@/components/ui/primitives";
-import { voraApi } from "@/lib/api/client";
+import { API_BASE_URL, voraApi } from "@/lib/api/client";
 import type {
   PostTypeLiteral,
   RoutingCandidateItem,
@@ -262,10 +263,13 @@ export default function RoutingPlaygroundPage() {
               </div>
               <div>
                 <div className="flex justify-between font-mono text-[11px]">
-                  <span className="text-text-muted">LLM Weight (w_llm)</span>
+                  <label htmlFor="pg-w-llm" className="text-text-muted">
+                    LLM Weight (w_llm)
+                  </label>
                   <span className="text-text">{wLlm.toFixed(2)}</span>
                 </div>
                 <input
+                  id="pg-w-llm"
                   type="range"
                   min={0}
                   max={1}
@@ -277,10 +281,13 @@ export default function RoutingPlaygroundPage() {
               </div>
               <div>
                 <div className="flex justify-between font-mono text-[11px]">
-                  <span className="text-text-muted">Notify Threshold</span>
+                  <label htmlFor="pg-threshold" className="text-text-muted">
+                    Notify Threshold
+                  </label>
                   <span className="text-text">{threshold.toFixed(2)}</span>
                 </div>
                 <input
+                  id="pg-threshold"
                   type="range"
                   min={0.3}
                   max={0.95}
@@ -419,6 +426,11 @@ export default function RoutingPlaygroundPage() {
           )}
         </ValmoraPanel>
       </div>
+
+      <CurlSnippet
+        title="Run this zero-mutation preview via curl"
+        command={`curl -s -X POST "${API_BASE_URL}/api/v1/demo/preview" -H "Content-Type: application/json" -d '${JSON.stringify({ author_handle: authorHandle, post_type: postType, title, body })}'`}
+      />
     </div>
   );
 }
