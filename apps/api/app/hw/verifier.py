@@ -62,9 +62,21 @@ def _extract_all_numbers(obj: object, out: set[float]) -> None:
 
 
 def _derive_slot_math_numbers(results: list[ToolExecutionResult], out: set[float]) -> None:
-    """Allow simple subtraction/per-slot division from memory_slots totals."""
+    """Allow simple subtraction/per-slot division from memory_slots and battery_power."""
     for res in results:
-        if res.status != "ok" or res.tool != "memory_slots" or not res.data:
+        if res.status != "ok" or not res.data:
+            continue
+        if res.tool == "battery_power":
+            for bat in res.data.get("batteries", []) or []:
+                full_wh = bat.get("energy_full_wh")
+                design_wh = bat.get("energy_full_design_wh")
+                if isinstance(full_wh, (int, float)) and isinstance(design_wh, (int, float)):
+                    diff_wh = max(0.0, design_wh - full_wh)
+                    out.add(round(diff_wh, 2))
+                    out.add(round(diff_wh, 1))
+                    out.add(float(round(diff_wh)))
+            continue
+        if res.tool != "memory_slots":
             continue
         max_b = res.data.get("max_capacity_bytes")
         inst_b = res.data.get("installed_bytes")

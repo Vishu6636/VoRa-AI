@@ -48,6 +48,30 @@ const SUGGESTED_QUESTIONS = [
   "Can I add more RAM, and how many slots are free?",
 ];
 
+function renderSafeInlineText(content: string) {
+  const tokens = content.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((tok, idx) => {
+    if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-text">
+          {tok.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded border border-border bg-bg px-1 py-0.5 font-mono text-[0.85em] text-accent"
+        >
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    return tok;
+  });
+}
+
 export default function HardwareDeskPage() {
   const [profile, setProfile] = useState("thinkpad-nvme");
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -187,8 +211,10 @@ export default function HardwareDeskPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <SimulatedBadge />
           <span className="font-medium text-text">
-            Running recorded Linux hardware fixtures for{" "}
-            <strong className="font-mono text-warn">{profile}</strong> through real parsers
+            Inspecting simulated Linux profile{" "}
+            <strong className="font-mono text-warn">{profile}</strong> — browsers cannot read your
+            local PC hardware directly (run CLI <span className="font-mono">hwq --mode live</span>{" "}
+            for your own machine)
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-text-muted">
@@ -307,7 +333,9 @@ export default function HardwareDeskPage() {
                         </div>
 
                         <p className="whitespace-pre-wrap text-sm leading-relaxed text-text">
-                          {turn.content}
+                          {turn.role === "assistant"
+                            ? renderSafeInlineText(turn.content)
+                            : turn.content}
                         </p>
 
                         {/* Click-to-Expand Tool-Trace Drawer (§14.2) */}

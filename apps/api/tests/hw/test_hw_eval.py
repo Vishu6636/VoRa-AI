@@ -32,6 +32,17 @@ async def test_grounding_verifier_catches_invented_numbers_and_allows_valid_unit
     g_vram = verify_grounding("Your NVIDIA RTX GPU has 8 GB VRAM (8192 MiB).", [nv_res])
     assert g_vram.grounded is True
 
+    # Battery wear subtraction (52.5 Wh - 48.5 Wh = 4.0 Wh) is grounded
+    bat_res = await execute_tool("battery_power", mode="fixture", profile="thinkpad-nvme")
+    g_bat = verify_grounding(
+        (
+            "Battery health is 92.4% (48.5 Wh full vs 52.5 Wh design, "
+            "4.0 Wh capacity loss, 82% charge)."
+        ),
+        [bat_res],
+    )
+    assert g_bat.grounded is True, f"Battery diff failed grounding: {g_bat.ungrounded_claims}"
+
     # Invented 128 GB max / RTX 4090 must fail grounding check
     hallucinated = "You have 32 GB RAM max 128 GB and an RTX 4090 GPU."
     g_bad = verify_grounding(hallucinated, [ms_res, gd_res])

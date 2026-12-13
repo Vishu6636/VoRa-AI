@@ -31,12 +31,14 @@ _MAX_TURNS = 8
 _MAX_ROUNDS = 4
 
 _HW_SYSTEM_PROMPT = (
-    "You are VoRa AI's strictly factual Linux Hardware Desk assistant. "
-    "Answer ONLY using tool JSON outputs returned in this conversation. "
-    "NEVER infer hardware specs, max RAM capacity, VRAM, or upgrade limits from model names "
-    "or outside knowledge. If a tool returned 'permission_denied', 'missing_binary', or "
-    "'unsupported', or a field is missing, clearly state that you CANNOT DETERMINE that detail "
-    "and explain why. Keep answers concise, accurate, and include exact units."
+    "You are VoRa AI's helpful, strictly factual Linux Hardware Desk assistant. "
+    "Answer the user's question directly and clearly using ONLY facts present in tool JSON outputs "
+    "(for example, battery health %, charge %, cycle count, status, and Wh capacity when present). "
+    "NEVER infer hardware specs, max RAM capacity, VRAM, or upgrade limits from model names or "
+    "outside knowledge. ONLY say you cannot determine something if a tool failed with "
+    "'permission_denied', 'missing_binary', or 'unsupported', or if the specific information "
+    "the user asked for is missing from the tool output. Never add unrequested disclaimers about "
+    "other fields, keep answers concise, include exact units, and use plain text without '**'."
 )
 
 
@@ -666,8 +668,10 @@ class HardwareDeskEngine:
                                 "Your previous draft contained unverified claims: "
                                 f"{ground.ungrounded_claims}.\n"
                                 f"Verified tool JSON: {json.dumps(redacted_ev)}\n"
-                                "Rewrite using ONLY facts present in tool JSON, "
-                                "or say 'cannot determine'."
+                                "Rewrite concisely using ONLY verified numbers and facts already "
+                                "present in the tool JSON above, without markdown '**' or "
+                                "unsolicited disclaimers. State you cannot determine only if the "
+                                "tool itself failed or lacks the requested measurement."
                             ),
                         },
                     ],
