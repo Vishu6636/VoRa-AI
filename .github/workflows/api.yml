@@ -68,8 +68,10 @@ jobs:
           alembic downgrade base
           alembic upgrade head
 
-      - name: Run pytest
-        run: python -m pytest -q
+      - name: Run pytest with §17 coverage gates
+        run: |
+          python -m pytest -q --cov=app --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=75
+          python scripts/check_coverage.py
 
       - name: Verify hwq CLI on Linux (live & fixture modes)
         run: |

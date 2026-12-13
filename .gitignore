@@ -22,6 +22,9 @@ node_modules/
 out/
 dist/
 coverage/
+coverage.json
+test-results/
+playwright-report/
 next-env.d.ts
 *.tsbuildinfo
 

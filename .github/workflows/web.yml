@@ -47,3 +47,8 @@ jobs:
 
       - name: Build Next.js app
         run: npm run build
+
+      - name: Install Playwright Chromium & Run E2E Smoke
+        run: |
+          npx playwright install chromium --with-deps
+          npm run test:e2e
