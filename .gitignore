@@ -35,6 +35,10 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 
-# Reference assignment PDFs (kept local, excluded from public GitHub repo)
+# Reference assignment PDFs & internal build/interview prep docs (kept local, excluded from GitHub)
 Interview Problems AI Engineering.pdf
 nxt wave ref material.pdf
+BUILD_PLAN.md
+SPEC.md
+docs/VIVA_PREP.md
+docs/DEMO_SCRIPT.md

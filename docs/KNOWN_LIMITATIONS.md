@@ -9,7 +9,7 @@ This document records the concrete boundaries of our free-tier architecture and 
 - Any in-flight simulated agent `asyncio.create_task` callbacks interrupted during an unexpected container sleep are not automatically re-triggered unless webhook delivery retries occur (`sweeper.py` recovers `queued` posts and `pending` deliveries safely, though sim-agent replies depend on webhook receipt).
 
 ## 2. LLM Non-Determinism & Free-Tier Model Churn
-- During M0 spikes (`docs/spikes.md`), Groq's older free-tier models (`llama-3.3-70b-versatile`, `llama-3.1-8b-instant`) returned `404` on our account, requiring configurable `LLM_MODEL_*` env overrides targeting active models (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `openai/gpt-oss-safeguard-20b`).
+- During initial live integration checks ([docs/spikes.md](./spikes.md)), Groq's older free-tier models (`llama-3.3-70b-versatile`, `llama-3.1-8b-instant`) returned `404` on our account, requiring configurable `LLM_MODEL_*` env overrides targeting active models (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `openai/gpt-oss-safeguard-20b`).
 - Groq judge scores (`0..1`) vary slightly across runs and model weights, though strict JSON Pydantic validation + `ann_only` 5-second timeout fallback prevent pipeline failures.
 
 ## 3. Engagement as a Noisy Relevance Proxy

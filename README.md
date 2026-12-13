@@ -12,7 +12,7 @@
 - **Web App (Vercel):** https://vo-ra-ai-tau.vercel.app
 - **REST API & Swagger Docs (Render):** https://vora-ai-api.onrender.com · https://vora-ai-api.onrender.com/docs
 - **GitHub Repository:** https://github.com/Vishu6636/VoRa-AI
-- **Demo Recording:** `[Demo Video URL — added in M9 submission]`
+- **Demo Walkthrough:** [Watch Video Walkthrough (Google Drive)](https://drive.google.com/file/d/16fAYrWhMpdFhhqZaS07b4mjxwYZtrB4-/view?usp=sharing)
 
 > **Note on Render Free Tier:** First request after 15 minutes of inactivity spins up the backend in ~30–50 seconds; the UI automatically polls `/healthz` and displays a *"Waking VoRa API server"* banner until online.
 
@@ -95,7 +95,7 @@ sequenceDiagram
   - HNSW Index verification (`subscriptions_ann_idx`) confirmed via PostgreSQL `EXPLAIN` plan.
 - **Load-Lite Benchmark ([scripts/loadtest.py](scripts/loadtest.py)):**
   - `200` concurrent synthetic posts (`8` workers, Supabase Postgres + `pgvector` HNSW, `fake` providers): **`26.65 s`** total (`7.5 posts/s`), **p50 `1114.9 ms`**, **p95 `1823.5 ms`**, **`0` errors**.
-- **Test & Security Gates (`§17`):**
+- **Test & Security Gates:**
   - Backend integration suite: **`76 passed`** (`77.68%` overall coverage, **`97.32%`** on `app/security/`, **`94.64%`** on `app/hw/parsers.py`).
   - Hardware eval suite: **`28 passed`**, including all `12` evaluation questions across `thinkpad-nvme`, `gaming-nvidia`, and `minimal-vm`.
   - Frontend tests & E2E: Vitest + `axe-core` structural checks (**`7 passed`**) and Playwright Chrome E2E (**`4 passed`**); **`0`** production vulnerabilities in `pip-audit` and `npm audit --omit=dev`; `gitleaks` clean.
@@ -127,10 +127,20 @@ VoRa-AI/
 │     └─ src/                  # App pages, OpenAPI client/types, 10s routing theatre, 3D/2D graph, Vitest
 ├─ fixtures/hw/                # Linux hardware fixture profiles (thinkpad-nvme, gaming-nvidia, minimal-vm)
 ├─ eval/routing_cases.yaml     # Labelled B2B routing evaluation cases
-├─ docs/                       # DESIGN_NOTES, KNOWN_LIMITATIONS, VIVA_PREP, DEMO_SCRIPT, RUNBOOK, spikes, eval
+├─ docs/                       # DESIGN_NOTES, KNOWN_LIMITATIONS, RUNBOOK, spikes, eval
 ├─ scripts/                    # make.ps1, gen_openapi.py, loadtest.py, install_sudoers.sh, record_fixtures.sh
 └─ .github/workflows/          # api.yml, web.yml, security.yml, keepwarm.yml
 ```
+
+---
+
+## Engineering Documentation
+
+- [Architecture & Design Notes](docs/DESIGN_NOTES.md) — `pgvector` HNSW design, 3-stage routing rationale, outbox recovery, webhook crypto, and sandboxed Hardware Desk guarantees
+- [Known Limitations & Trade-Offs](docs/KNOWN_LIMITATIONS.md) — Free-tier boundaries, benchmark scope, and simulation disclosure
+- [Routing Calibration & Load Benchmarks](docs/eval.md) — Threshold precision/recall sweeps, `EXPLAIN` HNSW index check, and 200-post concurrency results
+- [Live Dependency Spikes](docs/spikes.md) — Measured Supabase `pgvector`, Upstash Redis Streams, Gemini embeddings, and Groq verification log
+- [Operations Runbook](docs/RUNBOOK.md) — Deployment, secret rotation, demo state reset, and verification commands
 
 ---
 

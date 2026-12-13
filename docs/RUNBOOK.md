@@ -78,7 +78,7 @@ Render Free spins down after 15 minutes idle (first response ~30–55s).
 # Re-generate TypeScript OpenAPI types after schema edits
 cd apps\web; npm run gen:api
 
-# Run all M0-M7 tests + coverage gates (>=75% overall, >=90% security/ & parsers)
+# Run full test suite + coverage gates (>=75% overall, >=90% security/ & parsers)
 cd ..\api
 $env:RUN_PG_INTEGRATION="1"
 .\.venv\Scripts\python.exe -m pytest -q --cov=app --cov-report=json:coverage.json --cov-fail-under=75
