@@ -24,11 +24,11 @@ import type {
 import { cn, formatScore } from "@/lib/utils";
 
 const BEATS = [
-  { id: 0, label: "1 · Ingress", subtitle: "Post enters router" },
-  { id: 1, label: "2 · Guardrails", subtitle: "Stage 0 & Stage 1 SQL" },
-  { id: 2, label: "3 · Vector HNSW", subtitle: "Stage 2 cosine match" },
-  { id: 3, label: "4 · Judge & Fly", subtitle: "Stage 3 scores & packets" },
-  { id: 4, label: "5 · Live Reply", subtitle: "Signed webhook comment" },
+  { id: 0, label: "1 · Ingress", subtitle: "Post arrives" },
+  { id: 1, label: "2 · Guardrails", subtitle: "Safety & eligibility" },
+  { id: 2, label: "3 · Vector Match", subtitle: "Interest matching" },
+  { id: 3, label: "4 · Judge & Fly", subtitle: "Fit scores & alerts" },
+  { id: 4, label: "5 · Live Reply", subtitle: "Partner response" },
 ] as const;
 
 export function SignatureRoutingTheatre({
@@ -114,12 +114,12 @@ export function SignatureRoutingTheatre({
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-text">
-              Live Pipeline Walkthrough (Stage 0 → Webhook → Autonomous Reply)
+              Live Pipeline Walkthrough (Receive → Match → Notify → Reply)
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-text-muted">
-            Interactive step-through driven by SSE telemetry{" "}
-            {prefersReducedMotion ? "(reduced-motion static layout active)" : "(10s animation)"}.
+            Interactive replay of how VoRa finds and notifies the right partners{" "}
+            {prefersReducedMotion ? "(static view)" : "(10s replay)"}.
           </p>
         </div>
 
@@ -216,8 +216,8 @@ export function SignatureRoutingTheatre({
                   @{post.author.handle} → &ldquo;{post.title}&rdquo;
                 </h3>
                 <p className="max-w-xl text-xs leading-relaxed text-text-muted">
-                  Normalized via NFKC/bidi sanitizer and embedded with 768-d L2-normalized Gemini
-                  vectors (`RETRIEVAL_QUERY`).
+                  Sanitized for security and prepared for semantic matching against registered partner
+                  interests.
                 </p>
               </div>
               <div className="shrink-0 rounded-xl border border-border bg-surface p-3 font-mono text-[11px] text-text">

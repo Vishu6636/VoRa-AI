@@ -51,3 +51,35 @@ export function escapeCsvCell(value: unknown): string {
   }
   return s;
 }
+
+const DROP_REASON_LABELS: Record<string, string> = {
+  G1_status: "inactive",
+  G2_author: "self",
+  G3_blocked: "blocked competitor",
+  blocked_author: "blocked competitor",
+  G4_post_type: "type mismatch",
+  G5_cap: "daily cap",
+  G5_daily_cap: "daily cap",
+  G6_industry: "excluded industry",
+  G7_expired: "expired",
+  G8_follow: "direct follow",
+};
+
+export function formatRoutingDrops(
+  drops: Record<string, number> | null | undefined,
+  technical = false,
+): string {
+  if (!drops || Object.keys(drops).length === 0) {
+    return technical ? "Zero drops" : "All partners eligible";
+  }
+  const entries = Object.entries(drops).filter(([, count]) => Number(count) > 0);
+  if (entries.length === 0) {
+    return technical ? "Zero drops" : "All partners eligible";
+  }
+  if (technical) {
+    return entries.map(([key, count]) => `${key} (${count})`).join(", ");
+  }
+  return entries
+    .map(([key, count]) => `${count} ${DROP_REASON_LABELS[key] ?? key.replace(/^G\d+_/, "").replaceAll("_", " ")}`)
+    .join(" · ");
+}

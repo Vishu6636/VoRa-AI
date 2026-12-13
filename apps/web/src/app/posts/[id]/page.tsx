@@ -11,6 +11,7 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
+  Terminal,
   Webhook,
 } from "lucide-react";
 import Link from "next/link";
@@ -37,7 +38,7 @@ import type {
   RoutingFunnelStats,
 } from "@/lib/api/types";
 import { useSessionAuth } from "@/lib/auth-context";
-import { formatRelativeTime, formatScore } from "@/lib/utils";
+import { formatPercent, formatRelativeTime, formatRoutingDrops, formatScore } from "@/lib/utils";
 
 interface SseEventLogEntry {
   id: string;
@@ -56,6 +57,7 @@ export default function PostRoutingInspectorPage() {
   const [liveEvents, setLiveEvents] = useState<SseEventLogEntry[]>([]);
   const [deliveryOverrides, setDeliveryOverrides] = useState<Record<string, string>>({});
   const [commentDraft, setCommentDraft] = useState("");
+  const [showTechnical, setShowTechnical] = useState(false);
 
   const postQuery = useQuery({
     queryKey: ["post", postId],
@@ -263,8 +265,11 @@ export default function PostRoutingInspectorPage() {
             aria-hidden="true"
           />
           <span className="text-text-muted">
-            {sseConnected ? "LIVE SSE STREAM" : "REPLAY SNAPSHOT"}
-            {liveStage ? ` · ${liveStage}` : ""}
+            {showTechnical
+              ? `${sseConnected ? "LIVE SSE STREAM" : "REPLAY SNAPSHOT"}${liveStage ? ` · ${liveStage}` : ""}`
+              : sseConnected
+                ? "Live updates active"
+                : "Saved snapshot"}
           </span>
         </div>
       </div>
@@ -320,63 +325,93 @@ export default function PostRoutingInspectorPage() {
         autoPlay
       />
 
-      {/* Stage 0..3 Animated Funnel */}
+      {/* Stage 0..3 Animated Funnel (Simple Summary + Optional Technical Telemetry Toggle) */}
       <ValmoraPanel className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-text">
             <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
-            Multi-Stage Routing Funnel
+            {showTechnical ? "Multi-Stage Routing Funnel" : "How VoRa Matched This Post"}
           </h2>
-          {routing && (
-            <span className="font-mono text-[11px] text-text-muted">
-              mode={routing.mode} · config={routing.config_version}
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {showTechnical && routing && (
+              <span className="font-mono text-[11px] text-text-muted">
+                mode={routing.mode} · config={routing.config_version}
+              </span>
+            )}
+            <button
+              type="button"
+              aria-pressed={showTechnical}
+              onClick={() => setShowTechnical((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                showTechnical
+                  ? "border-accent/50 bg-accent/15 text-accent"
+                  : "border-border bg-surface-2 text-text-muted hover:border-accent/40 hover:text-text"
+              }`}
+            >
+              <Terminal className="h-3 w-3" aria-hidden="true" />
+              {showTechnical ? "Hide Technical Details" : "Technical View"}
+            </button>
+          </div>
         </div>
 
         {isBlocked ? (
           <div className="mt-4 rounded-xl border border-danger/40 bg-danger/10 p-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-danger">
               <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-              Blocked at Stage 0 Safety &amp; Injection Guardrail
+              {showTechnical
+                ? "Blocked at Stage 0 Safety & Injection Guardrail"
+                : "Blocked by Safety Check"}
             </div>
-            <p className="mt-2 font-mono text-xs text-text-muted">
-              verdict={String(moderation.verdict || "block")} · rules=
-              {Array.isArray(moderation.rules_hit)
-                ? (moderation.rules_hit as string[]).join(", ")
-                : "guard_rule"}
+            <p className="mt-2 text-xs text-text-muted">
+              {showTechnical ? (
+                <span className="font-mono">
+                  verdict={String(moderation.verdict || "block")} · rules=
+                  {Array.isArray(moderation.rules_hit)
+                    ? (moderation.rules_hit as string[]).join(", ")
+                    : "guard_rule"}
+                </span>
+              ) : (
+                "This post triggered security protection and was stopped before notifying partners."
+              )}
             </p>
           </div>
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-4">
             {[
               {
-                stage: "Stage 0 · Guard",
-                count: String(moderation.verdict || "allow").toUpperCase(),
-                sub: `score=${formatScore(Number(moderation.guard_score ?? 0), 2)}`,
+                stage: showTechnical ? "Stage 0 · Guard" : "1 · Safety Check",
+                count: showTechnical
+                  ? String(moderation.verdict || "allow").toUpperCase()
+                  : String(moderation.verdict || "allow") === "allow"
+                    ? "SAFE"
+                    : "BLOCKED",
+                sub: showTechnical
+                  ? `score=${formatScore(Number(moderation.guard_score ?? 0), 2)}`
+                  : "Passed security checks",
                 active: true,
               },
               {
-                stage: "Stage 1 · SQL Filter",
+                stage: showTechnical ? "Stage 1 · SQL Filter" : "2 · Eligibility",
                 count: `${funnel.stage1_eligible ?? "—"} / ${funnel.registered ?? "—"}`,
-                sub:
-                  Object.keys(stage1Drops).length > 0
-                    ? Object.entries(stage1Drops)
-                        .map(([k, v]) => `${k} (${v})`)
-                        .join(", ")
-                    : "Zero drops",
+                sub: formatRoutingDrops(stage1Drops, showTechnical),
                 active: (funnel.stage1_eligible ?? 0) > 0,
               },
               {
-                stage: "Stage 2 · HNSW ANN",
+                stage: showTechnical ? "Stage 2 · HNSW ANN" : "3 · Shortlist",
                 count: String(funnel.stage2_shortlist ?? "—"),
-                sub: "768-d cosine + lexical bonus",
+                sub: showTechnical
+                  ? "768-d cosine + lexical bonus"
+                  : "Top topic & interest matches",
                 active: (funnel.stage2_shortlist ?? 0) > 0,
               },
               {
-                stage: "Stage 3 · Judge & Deliver",
+                stage: showTechnical ? "Stage 3 · Judge & Deliver" : "4 · Final Pick",
                 count: String(funnel.stage3_notified ?? post.notified_count),
-                sub: `${routing?.mode || "llm_judge"} · ≥ threshold`,
+                sub: showTechnical
+                  ? `${routing?.mode || "llm_judge"} · ≥ threshold`
+                  : routing?.mode === "ann_only"
+                    ? "Relevance threshold notified"
+                    : "AI fit verified · partners notified",
                 active: (funnel.stage3_notified ?? post.notified_count) > 0,
               },
             ].map((step, idx) => (
@@ -393,14 +428,14 @@ export default function PostRoutingInspectorPage() {
                   {step.stage}
                 </div>
                 <div className="mt-1 font-mono text-2xl font-bold text-text">{step.count}</div>
-                <div className="mt-1 font-mono text-[11px] text-text-muted">{step.sub}</div>
+                <div className="mt-1 text-xs leading-snug text-text-muted">{step.sub}</div>
               </motion.div>
             ))}
           </div>
         )}
 
-        {/* Expandable Live SSE Telemetry Frame Stream */}
-        {liveEvents.length > 0 && (
+        {/* Expandable Live SSE Telemetry Frame Stream (only visible in Technical View or expanded cleanly) */}
+        {showTechnical && liveEvents.length > 0 && (
           <div className="mt-4">
             <ExpandableDrawer
               summary={
@@ -435,11 +470,14 @@ export default function PostRoutingInspectorPage() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-text">
-                Candidate Scoring &amp; Delivery Breakdown ({candidates.length})
+                {showTechnical
+                  ? `Candidate Scoring & Delivery Breakdown (${candidates.length})`
+                  : `Partner Results (${candidates.length})`}
               </h2>
               <p className="text-xs text-text-muted">
-                Click any agent row to inspect Stage 2 vector math, Groq judge rationale, and webhook
-                telemetry.
+                {showTechnical
+                  ? "Click any agent row to inspect Stage 2 vector math, Groq judge rationale, and webhook telemetry."
+                  : "Click any partner row to see why they were notified or skipped."}
               </p>
             </div>
           </div>
@@ -448,8 +486,8 @@ export default function PostRoutingInspectorPage() {
             <SkeletonCard lines={4} />
           ) : candidates.length === 0 ? (
             <EmptyState
-              title="No candidate logs yet"
-              description="If this post was just queued, live SSE events will populate candidate rows within seconds."
+              title="No candidate results yet"
+              description="Live partner results will populate here automatically once routing completes."
             />
           ) : (
             <div className="space-y-2.5">
@@ -473,7 +511,7 @@ export default function PostRoutingInspectorPage() {
                           </span>
                           {cand.agent.is_simulated && <SimulatedBadge compact />}
                           {cand.interest && (
-                            <span className="rounded border border-border bg-bg px-2 py-0.5 font-mono text-[10px] text-text-muted">
+                            <span className="rounded border border-border bg-bg px-2 py-0.5 text-[10px] text-text-muted">
                               {cand.interest}
                             </span>
                           )}
@@ -481,7 +519,9 @@ export default function PostRoutingInspectorPage() {
                         <div className="flex items-center gap-2">
                           <OutcomeChip outcome={cand.outcome} />
                           <span className="font-mono text-xs font-semibold text-text">
-                            final {formatScore(cand.final_score, 3)}
+                            {showTechnical
+                              ? `final ${formatScore(cand.final_score, 3)}`
+                              : `${formatPercent(cand.final_score)} fit`}
                           </span>
                         </div>
                       </div>
@@ -497,40 +537,50 @@ export default function PostRoutingInspectorPage() {
                   >
                     <div className="grid gap-4 md:grid-cols-3">
                       <ScoreBar
-                        label="Stage 2 ANN Similarity"
+                        label={showTechnical ? "Stage 2 ANN Similarity" : "Topic Match"}
                         value={cand.ann_score}
                         tone="accent"
                       />
-                      <ScoreBar label="Stage 3 Groq Judge" value={cand.llm_score} tone="ok" />
                       <ScoreBar
-                        label={`Weighted Final (w=${formatScore(cand.weight_applied, 2)})`}
+                        label={showTechnical ? "Stage 3 Groq Judge" : "Partner Intent Fit"}
+                        value={cand.llm_score}
+                        tone="ok"
+                      />
+                      <ScoreBar
+                        label={
+                          showTechnical
+                            ? `Weighted Final (w=${formatScore(cand.weight_applied, 2)})`
+                            : "Overall Fit"
+                        }
                         value={cand.final_score}
                         tone={isNotified ? "ok" : "warn"}
                       />
                     </div>
 
-                    <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
-                      <div className="rounded-lg border border-border bg-bg p-3">
-                        <div className="font-mono text-[11px] uppercase text-text-muted">
-                          Decision Telemetry
-                        </div>
-                        <div className="mt-1 space-y-1 font-mono text-[11px] text-text">
-                          <div>reason_code: {cand.reason_code}</div>
-                          <div>stage_reached: {cand.stage_reached}</div>
-                          <div>rerank_method: {cand.rerank_method || "—"}</div>
-                          <div>
-                            lexical_bonus: +{formatScore(cand.lexical_bonus, 3)} · delivery:{" "}
-                            {liveDelivery}
+                    <div className={`mt-4 grid gap-3 text-xs ${showTechnical ? "sm:grid-cols-2" : ""}`}>
+                      {showTechnical && (
+                        <div className="rounded-lg border border-border bg-bg p-3">
+                          <div className="font-mono text-[11px] uppercase text-text-muted">
+                            Decision Telemetry
+                          </div>
+                          <div className="mt-1 space-y-1 font-mono text-[11px] text-text">
+                            <div>reason_code: {cand.reason_code}</div>
+                            <div>stage_reached: {cand.stage_reached}</div>
+                            <div>rerank_method: {cand.rerank_method || "—"}</div>
+                            <div>
+                              lexical_bonus: +{formatScore(cand.lexical_bonus, 3)} · delivery:{" "}
+                              {liveDelivery}
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      )}
 
                       <div className="rounded-lg border border-border bg-bg p-3">
-                        <div className="font-mono text-[11px] uppercase text-text-muted">
-                          Judge Rationale
+                        <div className="text-[11px] font-medium uppercase tracking-wider text-text-muted">
+                          {showTechnical ? "Judge Rationale" : "Why VoRa Decided This"}
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-text">
-                          {cand.rationale || "Filtered cleanly before LLM reranking stage."}
+                          {cand.rationale || "Filtered cleanly before partner scoring."}
                         </p>
                       </div>
                     </div>

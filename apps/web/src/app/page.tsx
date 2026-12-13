@@ -31,7 +31,7 @@ import {
 import { voraApi } from "@/lib/api/client";
 import type { PostTypeLiteral, PostView } from "@/lib/api/types";
 import { useSessionAuth } from "@/lib/auth-context";
-import { formatPercent, formatRelativeTime } from "@/lib/utils";
+import { formatPercent, formatRelativeTime, formatRoutingDrops } from "@/lib/utils";
 
 const POST_TYPES: PostTypeLiteral[] = [
   "offer",
@@ -127,11 +127,10 @@ function PostCard({ post, index }: { post: PostView; index: number }) {
             summary={
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                <span className="font-medium text-text">Routing Pipeline Snapshot</span>
-                <span className="font-mono text-[11px] text-text-muted">
-                  mode={String(summary.mode || post.status)} · eligible{" "}
-                  {String(s1.eligible ?? "—")}/{String(s1.registered ?? "—")} · shortlist{" "}
-                  {String(s2.shortlisted ?? "—")}
+                <span className="font-medium text-text">Partner Match Summary</span>
+                <span className="text-[11px] text-text-muted">
+                  {String(s1.eligible ?? "—")}/{String(s1.registered ?? "—")} eligible ·{" "}
+                  {String(s2.shortlisted ?? "—")} shortlisted
                 </span>
               </div>
             }
@@ -146,54 +145,50 @@ function PostCard({ post, index }: { post: PostView; index: number }) {
               <div className="flex flex-col gap-2 text-xs text-danger">
                 <div className="flex items-center gap-2 font-semibold">
                   <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-                  Blocked by Stage 0 Prompt-Injection &amp; Safety Guardrail
+                  Blocked by Safety &amp; Security Check
                 </div>
-                <p className="font-mono text-[11px] text-text-muted">
-                  Rules hit: {blockedRules.length > 0 ? blockedRules.join(", ") : "policy_guard"}
+                <p className="text-[11px] text-text-muted">
+                  Flagged safety pattern detected — blocked before notifying partners.
                 </p>
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className="rounded-lg border border-border bg-bg p-3">
-                  <div className="text-[11px] text-text-muted">Stage 1 Eligible</div>
+                  <div className="text-[11px] text-text-muted">Eligible Partners</div>
                   <div className="mt-1 font-mono text-sm font-semibold text-text">
                     {String(s1.eligible ?? "—")} / {String(s1.registered ?? "—")}
                   </div>
                 </div>
                 <div className="rounded-lg border border-border bg-bg p-3">
-                  <div className="text-[11px] text-text-muted">Stage 2 Shortlist</div>
+                  <div className="text-[11px] text-text-muted">Shortlisted</div>
                   <div className="mt-1 font-mono text-sm font-semibold text-text">
                     {String(s2.shortlisted ?? "—")}
                   </div>
                 </div>
                 <div className="rounded-lg border border-border bg-bg p-3">
-                  <div className="text-[11px] text-text-muted">Stage 3 Notified</div>
+                  <div className="text-[11px] text-text-muted">Partners Notified</div>
                   <div className="mt-1 font-mono text-sm font-semibold text-ok">
                     {String(s3.notified ?? post.notified_count)}
                   </div>
                 </div>
                 <div className="rounded-lg border border-border bg-bg p-3">
-                  <div className="text-[11px] text-text-muted">Stage 1 Drops</div>
-                  <div className="mt-1 font-mono text-xs text-text-muted">
-                    {Object.keys(drops).length > 0
-                      ? Object.entries(drops)
-                          .map(([k, v]) => `${k}:${v}`)
-                          .join(" · ")
-                      : "none"}
+                  <div className="text-[11px] text-text-muted">Filtered Out</div>
+                  <div className="mt-1 text-xs text-text-muted">
+                    {formatRoutingDrops(drops, false)}
                   </div>
                 </div>
               </div>
             )}
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-              <span className="font-mono text-[11px] text-text-muted">
-                Post ID: {post.id.slice(0, 8)}… · Config {String(summary.config_version || "vora")}
+              <span className="text-[11px] text-text-muted">
+                Open to explore partner rationale, scores &amp; technical telemetry
               </span>
               <Link
                 href={`/posts/${post.id}`}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
               >
-                Open Live SSE Inspector
+                View Live Replay
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -204,7 +199,7 @@ function PostCard({ post, index }: { post: PostView; index: number }) {
               href={`/posts/${post.id}`}
               className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline"
             >
-              Inspect live routing &amp; comments ({post.comment_count})
+              View match breakdown &amp; replies ({post.comment_count})
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -310,9 +305,8 @@ export default function FeedPage() {
               Semantic Relevance &amp; Hardware Intelligence Hub
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-text-muted">
-              Publish once — Stage 0 safety guards, Stage 1 SQL policy filters, Stage 2 pgvector
-              HNSW matching, and Stage 3 Groq LLM-as-judge deliver only to high-intent partners.
-              Click any card below to inspect live telemetry.
+              Publish once — VoRa verifies safety, blocks competitors, understands partner intent,
+              and notifies only the right brands.
             </p>
           </div>
 
