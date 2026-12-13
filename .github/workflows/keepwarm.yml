@@ -2,9 +2,8 @@ name: Judging Window Keep-Warm
 
 on:
   workflow_dispatch:
-  # Enable schedule only during the judging window (Dec 14) to keep Render + Supabase warm:
-  # schedule:
-  #   - cron: "*/12 * * * *"
+  schedule:
+    - cron: "*/12 * * * *"
 
 jobs:
   ping:
