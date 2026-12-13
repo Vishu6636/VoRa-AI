@@ -86,4 +86,9 @@ $env:RUN_PG_INTEGRATION="1"
 
 # Hardware Desk CLI quick check (works offline with --provider fake or online with Groq/Ollama)
 .\.venv\Scripts\python.exe -m app.hw.cli --mode fixture --profile thinkpad-nvme --question "Can I add more RAM?"
+
+# Live production smoke verification & off-repo compressed database backup (from repo root)
+cd ..\..
+.\scripts\smoke_prod.ps1 --reset-demo
+.\apps\api\.venv\Scripts\python.exe scripts\backup_db.py
 ```

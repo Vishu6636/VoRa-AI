@@ -109,7 +109,7 @@
 - **Security Gate:** S4, S5, S6 + Hardware read-only registry audit (§11.9).
 - **Regression:** M0–M3 backend tests.
 
-### M5 — Frontend Integration & Core Screens
+### M5 — Frontend Integration & Core Screens VALMORA like design concept
 - **Goal:** Typed OpenAPI client, all `[P0]` and `[P1]` App Router screens wired to live FastAPI, cold-start resilience, and signature SSE demo flow.
 - **Deliverables:**
   - OpenAPI TypeScript schema/client generation + TanStack Query hooks + Render cold-start "Waking server (~1 min)" banner.
