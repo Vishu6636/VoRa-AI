@@ -1,0 +1,4 @@
+Filesystem        1B-blocks         Used     Available Capacity Mounted on
+/dev/nvme0n1p2 1023133700096 348283289600 674850410496      35% /
+/dev/sda       2000398934016 729088000000 1271310934016      37% /mnt/games
+/dev/nvme0n1p1    1071644672     43008000    1028636672       5% /boot/efi

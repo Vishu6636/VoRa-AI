@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "apps/api/**"
+      - "fixtures/hw/**"
       - ".github/workflows/api.yml"
   pull_request:
     paths:
       - "apps/api/**"
+      - "fixtures/hw/**"
       - ".github/workflows/api.yml"
 
 jobs:
@@ -68,3 +70,9 @@ jobs:
 
       - name: Run pytest
         run: python -m pytest -q
+
+      - name: Verify hwq CLI on Linux (live & fixture modes)
+        run: |
+          python -m app.hw.cli --mode live --provider fake --question "What OS, kernel, CPU, and RAM do I have?"
+          python -m app.hw.cli --mode fixture --profile thinkpad-nvme --provider fake --question "Can I add more RAM, and how much?"
+          python -m app.hw.cli --mode fixture --profile minimal-vm --provider fake --question "Can I add more RAM?"

@@ -17,6 +17,7 @@ from app.db.session import detect_pgvector_capabilities, dispose_engine
 from app.routers.admin import router as admin_router
 from app.routers.agents import router as agents_router
 from app.routers.demo import router as demo_router
+from app.routers.hardware import router as hardware_router
 from app.routers.metrics import router as metrics_router
 from app.routers.posts import router as posts_router
 from app.routers.routing import router as routing_router
@@ -141,6 +142,7 @@ def create_app() -> FastAPI:
     application.include_router(routing_router, prefix="/api/v1")
     application.include_router(metrics_router, prefix="/api/v1")
     application.include_router(demo_router, prefix="/api/v1")
+    application.include_router(hardware_router, prefix="/api/v1")
     application.include_router(admin_router, prefix="/api/v1")
     application.include_router(sim_router)
 

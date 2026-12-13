@@ -1,0 +1,3 @@
+__PERMISSION_DENIED__
+/dev/mem: Permission denied
+Are you root? dmidecode requires elevated privileges or HW_SUDO_ENABLED=1.

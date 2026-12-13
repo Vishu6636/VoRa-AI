@@ -1,0 +1,36 @@
+{
+  "blockdevices": [
+    {
+      "name": "nvme0n1",
+      "type": "disk",
+      "size": 512110190592,
+      "rota": false,
+      "tran": "nvme",
+      "model": "Samsung MZVL2512HCJQ-00BL7",
+      "fstype": null,
+      "mountpoints": [null],
+      "children": [
+        {
+          "name": "nvme0n1p1",
+          "type": "part",
+          "size": 536870912,
+          "rota": false,
+          "tran": "nvme",
+          "model": null,
+          "fstype": "vfat",
+          "mountpoints": ["/boot/efi"]
+        },
+        {
+          "name": "nvme0n1p2",
+          "type": "part",
+          "size": 511571222528,
+          "rota": false,
+          "tran": "nvme",
+          "model": null,
+          "fstype": "ext4",
+          "mountpoints": ["/"]
+        }
+      ]
+    }
+  ]
+}

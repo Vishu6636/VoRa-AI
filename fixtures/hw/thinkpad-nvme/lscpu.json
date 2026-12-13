@@ -1,0 +1,17 @@
+{
+  "lscpu": [
+    {"field": "Architecture:", "data": "x86_64"},
+    {"field": "CPU op-mode(s):", "data": "32-bit, 64-bit"},
+    {"field": "Byte Order:", "data": "Little Endian"},
+    {"field": "CPU(s):", "data": "16"},
+    {"field": "On-line CPU(s) list:", "data": "0-15"},
+    {"field": "Vendor ID:", "data": "AuthenticAMD"},
+    {"field": "Model name:", "data": "AMD Ryzen 7 PRO 7840U w/ Radeon 780M Graphics"},
+    {"field": "Thread(s) per core:", "data": "2"},
+    {"field": "Core(s) per socket:", "data": "8"},
+    {"field": "Socket(s):", "data": "1"},
+    {"field": "CPU max MHz:", "data": "5132.0000"},
+    {"field": "CPU min MHz:", "data": "400.0000"},
+    {"field": "Virtualization:", "data": "AMD-V"}
+  ]
+}

@@ -1,0 +1,3 @@
+00:02.0 "VGA compatible controller [0300]" "Advanced Micro Devices, Inc. [AMD/ATI] [1002]" "Phoenix1 [15bf]" -rc3 "Lenovo [17aa]" "ThinkPad T14 Gen 4 iGPU [2301]"
+00:08.1 "PCI bridge [0604]" "Advanced Micro Devices, Inc. [AMD] [1022]" "Phoenix Internal PCIe GPP Bridge [14ee]" "" ""
+c1:00.0 "Non-Volatile memory controller [0108]" "Samsung Electronics Co Ltd [144d]" "NVMe SSD Controller PM9A1 [a80a]" "" ""

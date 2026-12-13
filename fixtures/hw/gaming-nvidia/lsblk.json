@@ -1,0 +1,46 @@
+{
+  "blockdevices": [
+    {
+      "name": "nvme0n1",
+      "type": "disk",
+      "size": 1024209543168,
+      "rota": false,
+      "tran": "nvme",
+      "model": "WD_BLACK SN850X 1000GB",
+      "fstype": null,
+      "mountpoints": [null],
+      "children": [
+        {
+          "name": "nvme0n1p1",
+          "type": "part",
+          "size": 1073741824,
+          "rota": false,
+          "tran": "nvme",
+          "model": null,
+          "fstype": "vfat",
+          "mountpoints": ["/boot/efi"]
+        },
+        {
+          "name": "nvme0n1p2",
+          "type": "part",
+          "size": 1023133700096,
+          "rota": false,
+          "tran": "nvme",
+          "model": null,
+          "fstype": "btrfs",
+          "mountpoints": ["/"]
+        }
+      ]
+    },
+    {
+      "name": "sda",
+      "type": "disk",
+      "size": 2000398934016,
+      "rota": false,
+      "tran": "sata",
+      "model": "Samsung SSD 870 EVO 2TB",
+      "fstype": "ext4",
+      "mountpoints": ["/mnt/games"]
+    }
+  ]
+}

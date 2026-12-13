@@ -1,0 +1,5 @@
+[
+  {"ifindex": 1, "ifname": "lo", "flags": ["LOOPBACK", "UP"], "operstate": "UNKNOWN", "link_type": "loopback", "address": "00:00:00:00:00:00"},
+  {"ifindex": 2, "ifname": "enp4s0", "flags": ["BROADCAST", "MULTICAST", "UP", "LOWER_UP"], "operstate": "UP", "link_type": "ether", "address": "<redacted-mac>"},
+  {"ifindex": 3, "ifname": "wlo1", "flags": ["BROADCAST", "MULTICAST", "UP"], "operstate": "DORMANT", "link_type": "ether", "address": "<redacted-mac>"}
+]

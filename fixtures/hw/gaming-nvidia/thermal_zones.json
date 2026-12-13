@@ -1,0 +1,4 @@
+[
+  {"zone": "thermal_zone0", "type": "x86_pkg_temp", "temp_millic": 57000},
+  {"zone": "thermal_zone1", "type": "nvme-composite", "temp_millic": 42000}
+]

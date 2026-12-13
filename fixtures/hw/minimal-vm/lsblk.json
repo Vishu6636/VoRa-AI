@@ -1,0 +1,26 @@
+{
+  "blockdevices": [
+    {
+      "name": "vda",
+      "type": "disk",
+      "size": 42949672960,
+      "rota": false,
+      "tran": null,
+      "model": "QEMU HARDDISK",
+      "fstype": null,
+      "mountpoints": [null],
+      "children": [
+        {
+          "name": "vda1",
+          "type": "part",
+          "size": 42948624384,
+          "rota": false,
+          "tran": null,
+          "model": null,
+          "fstype": "ext4",
+          "mountpoints": ["/"]
+        }
+      ]
+    }
+  ]
+}

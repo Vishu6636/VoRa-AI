@@ -1,0 +1,10 @@
+[
+  {
+    "name": "BAT0",
+    "status": "Discharging",
+    "capacity_pct": 82,
+    "energy_full_wh": 48.5,
+    "energy_full_design_wh": 52.5,
+    "cycle_count": 64
+  }
+]

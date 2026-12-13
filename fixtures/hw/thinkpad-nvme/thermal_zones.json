@@ -1,0 +1,4 @@
+[
+  {"zone": "thermal_zone0", "type": "acpitz", "temp_millic": 45000},
+  {"zone": "thermal_zone1", "type": "k10temp", "temp_millic": 48500}
+]

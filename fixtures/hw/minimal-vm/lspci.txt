@@ -1,0 +1,2 @@
+00:00.0 "Host bridge [0600]" "Intel Corporation [8086]" "82G33/G31/P35/P31 Express DRAM Controller [29c0]" "" ""
+00:02.0 "Ethernet controller [0200]" "Red Hat, Inc. [1af4]" "Virtio network device [1000]" -rev01 "Red Hat, Inc. [1af4]" "Virtio network [0001]"

@@ -1,0 +1,26 @@
+[
+  {
+    "ifindex": 1,
+    "ifname": "lo",
+    "flags": ["LOOPBACK", "UP", "LOWER_UP"],
+    "operstate": "UNKNOWN",
+    "link_type": "loopback",
+    "address": "00:00:00:00:00:00"
+  },
+  {
+    "ifindex": 2,
+    "ifname": "enp0s31f6",
+    "flags": ["BROADCAST", "MULTICAST", "UP"],
+    "operstate": "DOWN",
+    "link_type": "ether",
+    "address": "<redacted-mac>"
+  },
+  {
+    "ifindex": 3,
+    "ifname": "wlp0s20f3",
+    "flags": ["BROADCAST", "MULTICAST", "UP", "LOWER_UP"],
+    "operstate": "UP",
+    "link_type": "ether",
+    "address": "<redacted-mac>"
+  }
+]

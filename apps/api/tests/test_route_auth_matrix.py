@@ -37,6 +37,12 @@ PUBLIC_ROUTES: set[tuple[str, str]] = {
     ("GET", "/api/v1/graph"),
     ("POST", "/api/v1/demo/preview"),
     ("POST", "/api/v1/demo/swiggy-phonepe"),
+    ("GET", "/api/v1/hardware/capabilities"),
+    ("GET", "/api/v1/hardware/tools"),
+    ("POST", "/api/v1/hardware/sessions"),
+    ("GET", "/api/v1/hardware/sessions/{session_id}"),
+    ("POST", "/api/v1/hardware/sessions/{session_id}/messages"),
+    ("DELETE", "/api/v1/hardware/sessions/{session_id}"),
     ("POST", "/sim/agents/{handle}/webhook"),
 }
 

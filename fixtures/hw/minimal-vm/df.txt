@@ -1,0 +1,2 @@
+Filesystem      1B-blocks        Used   Available Capacity Mounted on
+/dev/vda1      42948624384 11694243840 29093888000      29% /

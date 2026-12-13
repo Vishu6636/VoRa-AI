@@ -1,0 +1,32 @@
+# dmidecode 3.6
+SMBIOS 3.6.0 present.
+
+Handle 0x0020, DMI type 16, 23 bytes
+Physical Memory Array
+	Location: System Board Or Motherboard
+	Use: System Memory
+	Error Correction Type: None
+	Maximum Capacity: 64 GB
+	Number Of Devices: 2
+
+Handle 0x0021, DMI type 17, 92 bytes
+Memory Device
+	Array Handle: 0x0020
+	Size: 16 GB
+	Form Factor: SODIMM
+	Locator: DIMM A
+	Type: DDR5
+	Speed: 5600 MT/s
+	Manufacturer: SK Hynix
+	Serial Number: [REDACTED]
+
+Handle 0x0022, DMI type 17, 92 bytes
+Memory Device
+	Array Handle: 0x0020
+	Size: 16 GB
+	Form Factor: SODIMM
+	Locator: DIMM B
+	Type: DDR5
+	Speed: 5600 MT/s
+	Manufacturer: SK Hynix
+	Serial Number: [REDACTED]

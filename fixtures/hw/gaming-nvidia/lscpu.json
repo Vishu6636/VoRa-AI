@@ -1,0 +1,16 @@
+{
+  "lscpu": [
+    {"field": "Architecture:", "data": "x86_64"},
+    {"field": "CPU op-mode(s):", "data": "32-bit, 64-bit"},
+    {"field": "Byte Order:", "data": "Little Endian"},
+    {"field": "CPU(s):", "data": "32"},
+    {"field": "On-line CPU(s) list:", "data": "0-31"},
+    {"field": "Vendor ID:", "data": "GenuineIntel"},
+    {"field": "Model name:", "data": "Intel(R) Core(TM) i9-14900HX"},
+    {"field": "Thread(s) per core:", "data": "2"},
+    {"field": "Core(s) per socket:", "data": "24"},
+    {"field": "Socket(s):", "data": "1"},
+    {"field": "CPU max MHz:", "data": "5800.0000"},
+    {"field": "Virtualization:", "data": "VT-x"}
+  ]
+}

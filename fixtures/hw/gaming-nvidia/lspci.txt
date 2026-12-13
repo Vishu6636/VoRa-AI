@@ -1,0 +1,2 @@
+00:02.0 "VGA compatible controller [0300]" "Intel Corporation [8086]" "Raptor Lake-S UHD Graphics [a788]" -rev04 "ASUSTeK Computer Inc. [1043]" "UHD Graphics [1473]"
+01:00.0 "VGA compatible controller [0300]" "NVIDIA Corporation [10de]" "AD106M [GeForce RTX 4070 Max-Q / Mobile] [2860]" -reva1 "ASUSTeK Computer Inc. [1043]" "GeForce RTX 4070 Laptop GPU [1483]"

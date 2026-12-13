@@ -1,0 +1,15 @@
+processor	: 0
+vendor_id	: GenuineIntel
+model name	: QEMU Virtual CPU version 2.5+
+cpu MHz		: 2499.998
+cpu cores	: 1
+siblings	: 1
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov lm hypervisor
+
+processor	: 1
+vendor_id	: GenuineIntel
+model name	: QEMU Virtual CPU version 2.5+
+cpu MHz		: 2499.998
+cpu cores	: 1
+siblings	: 1
+flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov lm hypervisor
